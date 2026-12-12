@@ -96,6 +96,28 @@ footer { padding: 6px 14px; background: #edf4f1; border-top: 1px solid var(--lin
 #status { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 dialog { color: var(--ink); border: 1px solid var(--line); border-radius: 10px; width: min(370px, 92vw); }
 dialog::backdrop { background: #122e3060; }
+#manage-symbols { align-self: start; width: 100%; }
+#pin-one-note { margin: 0 14px 14px; padding: 8px; border-left: 3px solid #ad3920; background: #fff1e9; font-size: .87rem; }
+#symbol-dialog { width: min(1020px,96vw); max-height: 94dvh; padding: 0; }
+.symbol-head { position: sticky; top: 0; z-index: 1; display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 10px 14px; background: #e9f4ef; border-bottom: 1px solid var(--line); }
+.symbol-head h2 { margin: 0; font-size: 1.1rem; }
+.symbol-head div,.symbol-shapes,.symbol-commit { display: flex; gap: 6px; flex-wrap: wrap; }
+.symbol-content { padding: 12px 14px; }
+.symbol-content p { margin: 8px 0; color: var(--muted); font-size: .87rem; }
+.symbol-content #sym-message { min-height: 1.25rem; color: var(--ink); font-weight: 600; }
+.symbol-details { display: grid; grid-template-columns: repeat(auto-fit,minmax(125px,1fr)); gap: 8px; margin-bottom: 10px; }
+.symbol-details input,.symbol-content select { width: 100%; min-width: 0; }
+.symbol-work { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0,1fr); gap: 14px; }
+.symbol-work h3 { margin: 4px 0 6px; font-size: .95rem; }
+.symbol-pin-scroll { max-height: 290px; overflow: auto; margin-bottom: 7px; }
+.symbol-pin-scroll table { margin: 0; width: 100%; min-width: 390px; }
+.symbol-pin-scroll th { position: sticky; top: 0; }
+.symbol-pin-scroll input { width: 100%; min-width: 43px; padding: 3px; }
+.symbol-pin-scroll td:nth-child(2) input { min-width: 75px; }
+#sym-preview { display: block; width: 100%; height: auto; background: #fafdfb; border: 1px solid var(--line); touch-action: none; cursor: crosshair; margin-bottom: 6px; }
+.symbol-shapes button[aria-pressed="true"],#sym-save { background: #076756; color: white; border-color: #076756; }
+.symbol-commit { margin-top: 12px; }
+@media(max-width:720px) { .symbol-work { grid-template-columns: minmax(0,1fr); } }
 .top-actions .pcb-entry { color: #082c24; background: #c3eed8; border-color: #c3eed8; font-weight: 650; }
 .top-actions .pcb-entry:hover { background: #ddf5e8; }
 #pcb-dialog { width: min(1450px,97vw); height: min(920px,94dvh); max-width: none; max-height: none; padding: 0; border: 1px solid #33555a; border-radius: 13px; overflow: hidden; }
@@ -159,8 +181,10 @@ dialog::backdrop { background: #122e3060; }
   
   
   
+  
+  
 </head>
-<body data-starter-project="esp32-audio">
+<body>
   <header class="top">
     <div class="brand"><span class="logo" aria-hidden="true">⌁</span><div><strong>Circuit Desk</strong><small data-t="subtitle"></small></div></div>
     <div class="project-name" id="project-name"></div>
@@ -211,7 +235,7 @@ dialog::backdrop { background: #122e3060; }
       <button type="button" data-panel="inspector" aria-controls="inspector-panel" aria-expanded="false" data-t="properties"></button>
     </div>
     <aside id="library-panel" class="library" data-label="library">
-      <div class="panel-head"><h2 data-t="library"></h2><label><select id="profile" data-label="profiles"></select></label><label><input id="search" type="search" data-placeholder="search" data-label="search"></label></div>
+      <div class="panel-head"><h2 data-t="library"></h2><label><select id="profile" data-label="profiles"></select></label><label><input id="search" type="search" data-placeholder="search" data-label="search"></label><button type="button" id="manage-symbols" data-t="manageSymbols"></button></div>
       <div id="parts"></div>
     </aside>
     <section id="drawing" class="drawing" data-label="schematic">
@@ -233,11 +257,13 @@ dialog::backdrop { background: #122e3060; }
         <button id="apply" data-t="apply"></button>
       </form>
       <table id="pin-table" hidden><thead><tr><th data-t="pin"></th><th data-t="net"></th></tr></thead><tbody id="pin-rows"></tbody></table>
+      <p id="pin-one-note" data-t="espPinOne" hidden></p>
       <div class="checks"><h2 data-t="checks"></h2><p id="counts"></p><p id="scan-review" data-t="scanReview" hidden></p><ul id="issues"></ul></div>
     </aside>
   </main>
   <footer><span id="status" role="status"></span><span id="coords"></span></footer>
   <input id="file" type="file" accept=".cdesk,application/json" hidden>
+  <dialog id="symbol-dialog" aria-labelledby="symbol-title"></dialog>
   <dialog id="label-dialog">
     <form method="dialog" id="label-form"><h2 data-t="label"></h2><label><span data-t="netName"></span><input id="label-input" required maxlength="60" placeholder="LED_A"></label>
       <div class="dialog-actions"><button type="button" id="label-cancel" data-t="cancel"></button><button data-t="apply"></button></div>
@@ -556,8 +582,9 @@ const CircuitProfiles = (() => {
   symbols.find(s=>s.key==="inmp441-mic-bus").art="microphone";
   symbols.find(s=>s.key==="max98357a-amp-bus").art="amp";
   symbols.find(s=>s.key==="d24v10f3-buck").art="buck";
+  for(const s of symbols.filter(s=>s.key==="esp32-s-ai"||s.key==="esp32-s-ai-audio"))s.pinOne=true;
   const categories = [
-    ["all","모든 부품","All symbols"],["esp","ESP32","ESP32"],["pi","Raspberry Pi","Raspberry Pi"],
+    ["all","모든 부품","All symbols"],["basic","기본 소자","Basic devices"],["custom","내 라이브러리","My library"],["esp","ESP32","ESP32"],["pi","Raspberry Pi","Raspberry Pi"],
     ["radio","라디오","Radio"],["ham","햄 수신기","HAM receiver"],["tv","LED TV","LED TV"]
   ];
   const starters = [
@@ -695,6 +722,10 @@ const PCB = (() => {
 
   function shape(part, circuit) {
     const s=circuit.library.get(part.Kind), pin=(x,y,index)=>({x,y,number:s.pins[index][2]});
+    if(s.graphics||s.category==="basic"){
+      const pins=s.pins.map((_,i)=>pin((i%2?1:-1)*3.5,2*Math.floor(i/2)-Math.floor((s.pins.length-1)/2),i));
+      return {w:5,d:Math.max(3,2*Math.ceil(s.pins.length/2)),h:1.6,outline:"ic",pins};
+    }
     if (s.module || part.Kind.startsWith("dip")) {
       const height=Math.max(5,s.height*2);
       return {w:9,d:height,h:1.6,outline:"ic",
@@ -861,9 +892,168 @@ if(typeof module==="object")module.exports=PCB;
 </script>
 <script>
 "use strict";
+const SymbolLibrary = (() => {
+  const format = "CircuitDeskSymbolLibrary", maxBytes = 8_000_000;
+  const text = (s,max) => typeof s === "string" && s.length <= max && !/[\u0000-\u001f\u007f-\u009f]/u.test(s);
+  const coord = n => Number.isFinite(n) && Math.abs(n) <= 400;
+  const key = () => "custom-"+Array.from(crypto.getRandomValues(new Uint8Array(16)), n=>n.toString(16).padStart(2,"0")).join("");
+  const box = (x1,y1,x2,y2) => ["rect",x1,y1,x2,y2];
+  const shapes = {rect:4,circle:3,arc:6};
+  function normalize(raw) {
+    const {key,ko,en,prefix,value,footprint,pins,graphics} = raw ?? {};
+    if (!/^custom-[0-9a-f]{32}$/.test(key) || !text(ko,120) || !ko.trim() || !text(en,120) || !en.trim() ||
+        typeof prefix !== "string" || !/^[a-z][a-z0-9_]{0,15}$/i.test(prefix) ||
+        !text(value,120) || !text(footprint,160) || !Array.isArray(pins) || pins.length<1 || pins.length>256 ||
+        !Array.isArray(graphics) || graphics.length>300) throw Error("invalid");
+    const seen=new Set();
+    const checkedPins=pins.map(pin=>{
+      if (!Array.isArray(pin) || pin.length!==7) throw Error("invalid");
+      const [x,y,num,name,,ex,ey]=pin;
+      if (![x,y].every(n=>coord(n)&&Number.isInteger(n)) || ![ex,ey].every(coord) ||
+          !text(num,32) || !/^\S+$/u.test(num) || seen.has(num) || !text(name,120)) throw Error("invalid");
+      seen.add(num); return [x||0,y||0,num,name,"",ex||0,ey||0];
+    });
+    const checkedGraphics=graphics.map(g=>{
+      if (!Array.isArray(g)) throw Error("invalid");
+      const [kind,...data]=g;
+      const count=data.length;
+      if (!(kind==="line" ? count>=4 && count<=512 && count%2===0 : Object.hasOwn(shapes,kind)&&count===shapes[kind]) ||
+          !data.every(coord) || kind==="circle"&&data[2]<=0) throw Error("invalid");
+      return [kind,...data.map(n=>n||0)];
+    });
+    return {key,ko:ko.trim(),en:en.trim(),prefix,value,footprint,pins:checkedPins,graphics:checkedGraphics};
+  }
+  function dimensions(s) {
+    let halfWidth=2,height=2;
+    const include=(x,y)=>{halfWidth=Math.max(halfWidth,Math.abs(x));height=Math.max(height,Math.abs(y));};
+    if(!s.graphics.length)for(const [x,y,,,,ex,ey] of s.pins){include(x,y);include(ex,ey);}
+    for(const [type,...points] of s.graphics){
+      if(type==="circle"){include(Math.abs(points[0])+points[2],Math.abs(points[1])+points[2]);continue;}
+      for(let i=0;i<points.length;i+=2)include(points[i],points[i+1]);
+    }
+    return {halfWidth,height};
+  }
+  function unpack(raw) {
+    if (raw?.format!==format || raw.version!==1 || !Array.isArray(raw.symbols) || raw.symbols.length>1000) throw Error("invalid");
+    return raw.symbols.map(normalize);
+  }
+  const pack = symbols => ({format,version:1,symbols});
+  function sexpr(input) {
+    const scan=/"(?:[^"\\]|\\[\s\S])*"|[()]|[^\s()"]+/gy;
+    const space=/\s*/gy, root=[], stack=[root];
+    let i=0;
+    while(i<input.length){
+      space.lastIndex=i;space.exec(input);i=space.lastIndex;
+      if(i===input.length)break;
+      scan.lastIndex=i;
+      const match=scan.exec(input); if(!match) throw Error("invalid");
+      i=scan.lastIndex;
+      const token=match[0], block=stack.at(-1);
+      if(token==="("){if(stack.length>48)throw Error("invalid");const row=[];block.push(row);stack.push(row);}
+      else if(token===")"){if(stack.length===1)throw Error("invalid");stack.pop();}
+      else block.push(token[0]==='"' ? token.slice(1,-1).replace(/\\(["\\])/g,"$1").replace(/\\[nr]/g," ") : token);
+    }
+    if(stack.length!==1||root.length!==1||root[0][0]!=="kicad_symbol_lib") throw Error("invalid");
+    return root[0];
+  }
+  const nodes = (node, tag) => node.filter(e=>Array.isArray(e)&&e[0]===tag);
+  const find = (node, tag) => nodes(node,tag)[0];
+  const convert = (n, sign=1) => Math.round(Number(n)*sign/1.27*100)/100;
+  const xy = row => [convert(row?.[1]),convert(row?.[2],-1)];
+  function graphic(row) {
+    switch(row[0]){
+      case "polyline": return ["line",...nodes(find(row,"pts")??[],"xy").flatMap(xy)];
+      case "rectangle": return ["rect",...xy(find(row,"start")),...xy(find(row,"end"))];
+      case "circle": return ["circle",...xy(find(row,"center")),convert(find(row,"radius")?.[1])];
+      case "arc": return ["arc",...xy(find(row,"start")),...xy(find(row,"mid")),...xy(find(row,"end"))];
+      default: return null;
+    }
+  }
+  function importKiCad(input) {
+    const defs=new Map(nodes(sexpr(input),"symbol").filter(row=>typeof row[1]==="string"&&row[1]).map(row=>[row[1],row]));
+    const items=[]; let skipped=0;
+    for(const [fullName,definition] of defs){
+      const ancestry=[definition];
+      const seen=new Set([fullName]);
+      let base=definition;
+      while(find(base,"extends")){
+        const parent=find(base,"extends")[1];
+        if(seen.has(parent)||!defs.has(parent)){base=null;break;}
+        seen.add(parent);base=defs.get(parent);ancestry.push(base);
+      }
+      if(!base){skipped++;continue;}
+      const property = name => ancestry.flatMap(row=>nodes(row,"property")).find(row=>row[1]===name)?.[2];
+      const groups=nodes(base,"symbol").map(row=>({row, id:/_(\d+)_(\d+)$/.exec(typeof row[1]==="string"?row[1]:"")}))
+        .filter(({id})=>id&&Number(id[2])<=1);
+      const units=[...new Set(groups.map(({id})=>Number(id[1])).filter(Boolean))];
+      for(const unit of units.length?units:[0]){
+        const rows=[base,...groups.filter(({id})=>Number(id[1])===0||Number(id[1])===unit).map(({row})=>row)];
+        const name=fullName.split(":").at(-1)+(units.length>1?" · "+String.fromCharCode(64+unit):"");
+        try{
+          const pins=new Map();
+          for(const pin of rows.flatMap(row=>nodes(row,"pin"))){
+            const at=find(pin,"at"), [x,y]=xy(at), a=Number(at?.[3]??0)*Math.PI/180;
+            const length=convert(find(pin,"length")?.[1]), num=find(pin,"number")?.[1], label=find(pin,"name")?.[1];
+            const contact=[Math.round(x),Math.round(y),num,label==="~"?"":label,"",
+              Math.round((x+Math.cos(a)*length)*100)/100,Math.round((y-Math.sin(a)*length)*100)/100];
+            const earlier=pins.get(num);
+            if(earlier && (earlier[0]!==contact[0] || earlier[1]!==contact[1])) throw Error("invalid");
+            pins.set(num,contact);
+          }
+          const graphics=rows.flatMap(row=>row.filter(Array.isArray).map(graphic).filter(Boolean));
+          items.push(normalize({key:key(),ko:name,en:name,prefix:property("Reference")?.replace(/^#/,"")||"U",
+            value:property("Value")||name,footprint:property("Footprint")||"",pins:[...pins.values()],graphics}));
+        }catch{skipped++;}
+      }
+    }
+    if(items.length>1000)throw Error("limit");
+    return {items,skipped};
+  }
+  const basic = [
+    ["npn","NPN 트랜지스터","NPN transistor","Q",["B","C","E"],"npn"],
+    ["pnp","PNP 트랜지스터","PNP transistor","Q",["B","C","E"],"pnp"],
+    ["nmos","N채널 MOSFET","N-channel MOSFET","Q",["G","D","S"],"nmos"],
+    ["pmos","P채널 MOSFET","P-channel MOSFET","Q",["G","D","S"],"pmos"],
+    ["njfet","N채널 JFET","N-channel JFET","Q",["G","D","S"],"njfet"],
+    ["pjfet","P채널 JFET","P-channel JFET","Q",["G","D","S"],"pjfet"],
+    ["pot","가변 저항","Potentiometer","RV",["1","2","W"],"pot"],
+    ["spdt","전환 스위치 (SPDT)","Switch (SPDT)","SW",["COM","NC","NO"],"spdt"],
+    ["opamp","연산 증폭기","Operational amplifier","U",["−","+","OUT","V+","V−"],"opamp"]
+  ].map(([key,ko,en,prefix,names,art])=>{
+    const coords=art==="opamp"?[[-5,-2],[-5,2],[5,0],[0,-5],[0,5]]:
+      art==="pot"?[[-5,0],[5,0],[0,4]]:art==="spdt"?[[-5,0],[5,-2],[5,2]]:[[-5,0],[2,-5],[2,5]];
+    const inner=art==="opamp"?[[-2.6,-2],[-2.6,2],[3,0],[0,-1.55],[0,1.55]]:
+      art==="pot"?[[-2,0],[2,0],[0,1.85]]:art==="spdt"?[[-2,0],[2.1,-2],[2.1,2]]:[[-1,0],[2,-2.1],[2,2.1]];
+    const line=(...points)=>["line",...points];
+    let graphics;
+    if(art==="opamp") graphics=[line(-2.6,-3,-2.6,3,3,0,-2.6,-3),line(-2,-2,-1.15,-2),
+      line(-2,2,-1.15,2),line(-1.575,1.58,-1.575,2.42)];
+    else if(art==="pot") graphics=[box(-2,-.68,2,.68),line(0,1.85,0,.8),line(-.45,1.25,0,.8,.45,1.25)];
+    else if(art==="spdt") graphics=[["circle",-1.8,0,.2],["circle",1.9,-2,.2],["circle",1.9,2,.2],line(-1.6,0,1.55,-1.8)];
+    else if(art.endsWith("pn")||art==="pnp") {
+      graphics=[line(-1,-1.8,-1,1.8),line(-1,-.78,2,-2.1),line(-1,.78,2,2.1),
+        art==="npn"?line(.65,2.07,1.62,1.93,1.06,1.15):line(.52,.83,-.44,1.03,.08,1.77)];
+    } else {
+      const jfet=art.endsWith("jfet"), n=art.startsWith("n");
+      graphics=[line(2,-2.1,0,-2.1),line(2,2.1,0,2.1)];
+      if(jfet)graphics.push(line(-1,0,0,0),line(0,-2.1,0,2.1),n?line(-.66,-.38,0,0,-.66,.38):line(-.34,-.38,-1,0,-.34,.38));
+      else graphics.push(line(-1,-1.73,-1,1.73),line(0,-2.1,0,-1.38),line(0,-.64,0,.64),line(0,1.38,0,2.1),
+        line(0,0,2,0,2,2.1),n?line(.7,-.48,0,0,.7,.48):line(.7,-.48,1.4,0,.7,.48));
+    }
+    return {key,ko,en,prefix,value:en,footprint:"",category:"basic",halfWidth:3,height:3,graphics,
+      pins:coords.map(([x,y],i)=>[x,y,String(i+1),names[i],"",...inner[i]])};
+  });
+  return {maxBytes,key,box,normalize,dimensions,pack,unpack,importKiCad,basic};
+})();
+if(typeof module==="object") module.exports=SymbolLibrary;
+
+</script>
+<script>
+"use strict";
 const Circuit = (() => {
   const pcb = typeof PCB==="object" ? PCB : typeof require==="function" ? require("./pcb.js") : null;
   const profiles = typeof CircuitProfiles==="object" ? CircuitProfiles : typeof require==="function" ? require("./profiles.js") : null;
+  const custom = typeof SymbolLibrary==="object" ? SymbolLibrary : require("./symbol-library.js");
   const two = (key, ko, en, prefix, value, footprint = "", flip = false) => ({
     key, ko, en, prefix, value, footprint, pins: [[-4, 0, flip ? "2" : "1"], [4, 0, flip ? "1" : "2"]]
   });
@@ -890,9 +1080,24 @@ const Circuit = (() => {
     header(2), header(3), header(4), dip(8), dip(14), dip(16),
     power("ground", "접지 (GND)", "Ground (GND)", "GND"), power("vcc", "전원 (+5V)", "Power (+5V)", "+5V"),
     power("v33", "전원 (+3.3V)", "Power (+3.3V)", "+3V3"),
-    ...(profiles?.symbols ?? [])
+    ...custom.basic, ...(profiles?.symbols ?? [])
   ];
   const library = new Map(symbols.map(s => [s.key, s]));
+  const definitions = new Map();
+  function registerSymbol(raw) {
+    const definition=custom.normalize(raw), old=definitions.get(definition.key);
+    if(old && JSON.stringify(old)!==JSON.stringify(definition))throw Error("invalid");
+    if(!old) {
+      definitions.set(definition.key,definition);
+      library.set(definition.key,{...definition,...custom.dimensions(definition),category:"custom"});
+    }
+    return definition;
+  }
+  function syncSymbols(p) {
+    const embedded=[...new Set(p.Parts.map(part=>part.Kind))].flatMap(kind=>definitions.has(kind)?[definitions.get(kind)]:[]);
+    if(embedded.length)p.Symbols=embedded;
+    else delete p.Symbols;
+  }
   const empty = () => ({Version: 1, Parts: [], Wires: [], Labels: [], Junctions: []});
   const rotate = ([x, y], turn) => [[x, y], [-y, x], [-x, -y], [y, -x]][turn];
   const origin = p => [p.X, p.Y];
@@ -909,12 +1114,22 @@ const Circuit = (() => {
     const raw = JSON.parse(text);
     const bad = () => { throw new Error("invalidFile"); };
     if (!raw || raw.Version !== 1 || !["Parts","Wires","Labels","Junctions"].every(k => Array.isArray(raw[k]))) bad();
-    const p = empty(), ids = new Set(), refs = new Set();
+    const p = empty(), ids = new Set(), refs = new Set(), embedded = new Map();
+    if(raw.Symbols!==undefined){
+      if(!Array.isArray(raw.Symbols)||raw.Symbols.length>1000)bad();
+      for(const entry of raw.Symbols){
+        let definition;
+        try{definition=custom.normalize(entry);}catch{bad();}
+        const old=definitions.get(definition.key);
+        if(embedded.has(definition.key)||old&&JSON.stringify(old)!==JSON.stringify(definition))bad();
+        embedded.set(definition.key,definition);
+      }
+    }
     const coord = x => Number.isInteger(x) && Math.abs(x) <= 20000;
     const point = o => o && coord(o.X) && coord(o.Y);
     if (raw.Parts.length > 1000 || raw.Wires.length > 4000 || raw.Labels.length + raw.Junctions.length > 2000) bad();
     for (const part of raw.Parts) {
-      if (!point(part) || !library.has(part.Kind) || !refName(part.Ref) || refs.has(part.Ref.toUpperCase()) ||
+      if (!point(part) || !(embedded.has(part.Kind)||library.has(part.Kind)&&!definitions.has(part.Kind)) || !refName(part.Ref) || refs.has(part.Ref.toUpperCase()) ||
           typeof part.Id !== "string" || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(part.Id) || ids.has(part.Id.toLowerCase()) ||
           ![0,1,2,3].includes(part.Turn) || !validText(part.Value,120) || !validText(part.Footprint,160)) bad();
       const {Id, Kind, Ref, Value, Footprint, X, Y, Turn} = part;
@@ -935,6 +1150,8 @@ const Circuit = (() => {
       p.Junctions.push({X:m.X,Y:m.Y,Name:null});
     }
     if (raw.Board !== undefined) p.Board=pcb.read(raw.Board,p.Parts);
+    for(const part of p.Parts)if(embedded.has(part.Kind)&&!definitions.has(part.Kind))registerSymbol(embedded.get(part.Kind));
+    syncSymbols(p);
     return p;
   }
   function newPart(p, kind, [X,Y], Turn) {
@@ -1084,7 +1301,7 @@ const Circuit = (() => {
     p.Labels.push({X:4,Y:-6,Name:"LED_A"});
     return p;
   }
-  return {symbols,library,empty,parse,newPart,example,check,real,netlist,bom,rotate,origin,ends,pinAt,equal,onWire,netName,refName,validText,route};
+  return {symbols,library,definitions,registerSymbol,syncSymbols,empty,parse,newPart,example,check,real,netlist,bom,rotate,origin,ends,pinAt,equal,onWire,netName,refName,validText,route};
 })();
 if (typeof module === "object") module.exports = Circuit;
 
@@ -1680,6 +1897,248 @@ const PCBView = (() => {
 </script>
 <script>
 "use strict";
+const SymbolEditor = (() => {
+  const labels = {
+    title:["부품 라이브러리 관리","Manage symbol library"], library:["부품 선택","Choose symbol"],
+    new:["새 부품","New symbol"], import:["파일 가져오기","Import library"], export:["내 라이브러리 내보내기","Export my library"],
+    close:["닫기","Close"], ko:["한국어 이름","Korean name"], en:["영어 이름","English name"],
+    prefix:["참조 접두사","Reference prefix"], value:["기본 값","Default value"], footprint:["풋프린트 이름","Footprint name"],
+    pins:["핀 편집","Edit pins"], number:["번호","Number"], name:["이름","Name"], x:["접점 X","Contact X"], y:["접점 Y","Contact Y"],
+    ex:["몸체 X","Body X"], ey:["몸체 Y","Body Y"], remove:["삭제","Remove"], addPin:["핀 추가","Add pin"],
+    drawing:["심볼 그림","Symbol artwork"], line:["선","Line"], rect:["사각형","Rectangle"], circle:["원","Circle"],
+    undo:["마지막 도형 지우기","Remove last shape"], help:["도형을 고르고 미리 보기 위에서 드래그하세요.","Choose a shape and drag on the preview."],
+    save:["내 라이브러리에 저장","Save to my library"], delete:["라이브러리에서 삭제","Delete from my library"],
+    revision:["저장한 버전은 다음 배치부터 적용됩니다. 회로도에 이미 배치한 핀과 배선은 유지됩니다.",
+      "Saved revisions apply to new placements. Existing placements and wiring keep their pin definitions."],
+    valid:["이름, 접두사, 핀 번호와 좌표를 확인하세요. 접점은 정수이며 핀 번호는 서로 달라야 합니다.",
+      "Check the names, prefix, pin numbers and coordinates. Contacts use integer coordinates and pin numbers must be unique."],
+    choose:["부품을 선택하거나 새로 만드세요.","Choose a symbol or create one."], builtin:["기본 제공","Built-in"],
+    mine:["내 라이브러리","My library"], project:["현재 프로젝트","Current project"],
+    saved:["저장했습니다.","Symbol saved."], temporary:["이번 실행에서 사용할 수 있습니다. 보관하려면 라이브러리를 내보내세요.",
+      "Available for this session. Export your library to keep it."],
+    bad:["라이브러리 파일을 읽을 수 없습니다. .kicad_sym 또는 .cdesklib 파일을 선택하세요.",
+      "Could not read the library. Choose a .kicad_sym or .cdesklib file."],
+    limit:["라이브러리 한도는 1,000개 및 8 MB입니다.","The library limit is 1,000 symbols and 8 MB."],
+    discard:["저장하지 않은 편집을 버릴까요?","Discard unsaved edits?"],
+    confirmDelete:["이 부품을 내 라이브러리에서 삭제할까요?","Delete this symbol from your library?"],
+    exported:["라이브러리를 내보냈습니다.","Library exported."], exportError:["파일을 저장할 수 없습니다.","The file could not be saved."],
+    fileTypes:["KiCad .kicad_sym · Circuit Desk .cdesklib","KiCad .kicad_sym · Circuit Desk .cdesklib"]
+  };
+  function attach({storage,lang,draw,refresh,projectSymbols}) {
+    const $=id=>document.getElementById(id), dialog=$("symbol-dialog");
+    const t=k=>labels[k][lang()==="en"?1:0], storeKey="circuit-desk.symbol-library.v1";
+    const button=(id,key)=>'<button type="button" id="sym-'+id+'" data-sym-text="'+key+'"></button>';
+    const fields=["ko","en","prefix","value","footprint"], pinFields=["number","name","x","y","ex","ey"];
+    dialog.innerHTML=`
+      <header class="symbol-head"><h2 id="symbol-title" data-sym-text="title"></h2>
+        <div>${button("new","new")}${button("import","import")}${button("export","export")}${button("close","close")}</div>
+      </header>
+      <div class="symbol-content">
+        <label><span data-sym-text="library"></span><select id="sym-choice"></select></label>
+        <p data-sym-text="fileTypes"></p>
+        <input id="sym-file" type="file" accept=".kicad_sym,.cdesklib" hidden>
+        <form id="sym-form" hidden>
+          <div class="symbol-details">
+            ${fields.map((field,i)=>'<label><span data-sym-text="'+field+'"></span><input id="sym-'+field+'" maxlength="'+[120,120,16,120,160][i]+'"></label>').join("")}
+          </div>
+          <div class="symbol-work">
+            <section>
+              <h3 data-sym-text="pins"></h3>
+              <div class="symbol-pin-scroll"><table><thead><tr>${pinFields.map(field=>'<th data-sym-text="'+field+'"></th>').join("")}<th></th></tr></thead><tbody id="sym-pins"></tbody></table></div>
+              ${button("addPin","addPin")}
+            </section>
+            <section>
+              <h3 data-sym-text="drawing"></h3>
+              <canvas id="sym-preview" width="640" height="420" aria-label="Symbol preview"></canvas>
+              <div class="symbol-shapes">${["line","rect","circle","undo"].map(id=>button(id,id)).join("")}</div>
+              <p data-sym-text="help"></p>
+            </section>
+          </div>
+          <div class="symbol-commit"><button id="sym-save" data-sym-text="save"></button>${button("delete","delete")}</div>
+          <p data-sym-text="revision"></p>
+        </form>
+        <p id="sym-message" role="status"></p>
+      </div>`;
+    let items=[];
+    try{
+      const raw=storage.get(storeKey);
+      if(raw)items=SymbolLibrary.unpack(JSON.parse(raw)).map(Circuit.registerSymbol);
+    }catch{items=[];}
+    let original="", draft=null, dirty=false, start=null, shape="line", frame=null;
+    const control=id=>$("sym-"+id), choice=control("choice"), form=control("form"), canvas=control("preview");
+    const msg=message=>{control("message").textContent=message;};
+    const mayDiscard=()=>!dirty||confirm(t("discard"));
+    function choices(selected) {
+      const group=(name,rows)=>{
+        const tag=document.createElement("optgroup");tag.label=t(name);
+        tag.append(...rows.map(s=>new Option(s[lang()],s.key)));return tag;
+      };
+      const mine=new Set(items.map(s=>s.key));
+      const local=projectSymbols().filter(s=>!mine.has(s.key));
+      choice.replaceChildren(new Option(t("choose"),""),group("mine",items),
+        ...(local.length?[group("project",local)]:[]),group("builtin",Circuit.symbols.filter(s=>!s.power)));
+      choice.value=selected;
+      control("export").disabled=!items.length;
+    }
+    function cloneSymbol(s){
+      if(s.key.startsWith("custom-"))return structuredClone(Circuit.definitions.get(s.key));
+      const w=s.halfWidth??2, h=s.height??1.4;
+      return {key:SymbolLibrary.key(),ko:s.ko,en:s.en,prefix:s.prefix,value:s.value,footprint:s.footprint,
+        graphics:s.graphics?structuredClone(s.graphics):[SymbolLibrary.box(-w,-h,w,h)],
+        pins:s.pins.map(([x,y,n,name,,ex,ey])=>[x,y,n,name??"","",ex??Math.max(-w,Math.min(w,x)),ey??Math.max(-h,Math.min(h,y))])};
+    }
+    function load(id,create=false){
+      original=id;
+      const s=Circuit.library.get(id);
+      draft=s?cloneSymbol(s):create?{key:SymbolLibrary.key(),ko:"",en:"",prefix:"U",value:"",footprint:"",
+        pins:[[-5,0,"1","", "",-2,0],[5,0,"2","","",2,0]],graphics:[SymbolLibrary.box(-2,-1.5,2,1.5)]}:null;
+      dirty=false;start=null;choice.value=id;form.hidden=!draft;
+      control("delete").hidden=!items.some(s=>s.key===id);
+      if(draft){fields.forEach(k=>{control(k).value=draft[k];});pinRows();paint();}
+    }
+    function pinRows(){
+      const target=control("pins");
+      target.replaceChildren(...draft.pins.map((p,i)=>{
+        const row=document.createElement("tr");
+        for(const [index,label] of [[2,"number"],[3,"name"],[0,"x"],[1,"y"],[5,"ex"],[6,"ey"]]){
+          const input=document.createElement("input");
+          input.setAttribute("aria-label",t(label)+" "+(i+1));
+          if(index!==2&&index!==3){input.type="number";input.step=index<2?"1":"any";input.min=-400;input.max=400;}
+          else input.maxLength=index===2?32:120;
+          input.value=p[index];
+          input.addEventListener("input",()=>{p[index]=input.type==="number"?input.valueAsNumber:input.value;dirty=true;paint();});
+          row.insertCell().append(input);
+        }
+        const deletePin=document.createElement("button");
+        deletePin.type="button";deletePin.textContent="×";deletePin.setAttribute("aria-label",t("remove")+" "+(i+1));
+        deletePin.addEventListener("click",()=>{draft.pins.splice(i,1);dirty=true;pinRows();paint();});
+        row.insertCell().append(deletePin);
+        return row;
+      }));
+    }
+    function paint(preview){
+      const ctx=canvas.getContext("2d"), w=canvas.width, h=canvas.height;
+      const s={...draft,pins:draft.pins.filter(p=>[p[0],p[1],p[5],p[6]].every(Number.isFinite))};
+      ctx.clearRect(0,0,w,h);
+      if(!preview){
+        const size=SymbolLibrary.dimensions(s);
+        for(const [x,y,,,,ex,ey] of s.pins){
+          size.halfWidth=Math.max(size.halfWidth,Math.abs(x),Math.abs(ex));
+          size.height=Math.max(size.height,Math.abs(y),Math.abs(ey));
+        }
+        frame={scale:Math.min(38,(w-48)/(size.halfWidth*2+3),(h-36)/(size.height*2+3)),cx:w/2,cy:h/2};
+      }
+      const {scale,cx,cy}=frame, map=([x,y])=>[cx+x*scale,cy+y*scale];
+      ctx.fillStyle="#d2e4e0";
+      if(scale>=7)for(let x=cx%scale;x<w;x+=scale)for(let y=cy%scale;y<h;y+=scale)ctx.fillRect(x,y,1.4,1.4);
+      if(preview)s.graphics=[...s.graphics,preview];
+      draw(ctx,{X:0,Y:0,Turn:0,Kind:draft.key,Ref:"",Value:""},map,scale,"#172f36",true,s);
+      for(const [x,y] of s.pins){
+        const [a,b]=map([x,y]);
+        ctx.fillStyle="#9c3a25";ctx.fillRect(a-3,b-3,6,6);
+      }
+    }
+    function point(event){
+      const rect=canvas.getBoundingClientRect(), {scale,cx,cy}=frame;
+      return [Math.round(((event.clientX-rect.left)*canvas.width/rect.width-cx)/scale),
+        Math.round(((event.clientY-rect.top)*canvas.height/rect.height-cy)/scale)].map(n=>Math.min(400,Math.max(-400,n)));
+    }
+    function mark(end){
+      if(start[0]===end[0]&&start[1]===end[1])return null;
+      if(shape==="circle")return ["circle",...start,Math.min(400,Math.round(Math.hypot(end[0]-start[0],end[1]-start[1])*100)/100)];
+      return [shape,...start,...end];
+    }
+    canvas.addEventListener("pointerdown",e=>{
+      if(e.button!==0||draft.graphics.length>=300)return;
+      canvas.setPointerCapture(e.pointerId);start=point(e);
+    });
+    canvas.addEventListener("pointermove",e=>{if(start){const next=mark(point(e));if(next)paint(next);}});
+    canvas.addEventListener("pointerup",e=>{
+      if(!start)return;
+      const graphic=mark(point(e));start=null;
+      if(graphic){draft.graphics.push(graphic);dirty=true;}
+      paint();
+    });
+    canvas.addEventListener("pointercancel",()=>{start=null;paint();});
+    const serialize = entries => JSON.stringify(SymbolLibrary.pack(entries));
+    function commit(next){
+      const payload=serialize(next);
+      if(next.length>1000||new Blob([payload]).size>SymbolLibrary.maxBytes)throw Error("limit");
+      items=next.map(Circuit.registerSymbol);
+      const saved=storage.set(storeKey,payload);
+      refresh(true);return saved;
+    }
+    $("manage-symbols").addEventListener("click",()=>{
+      dialog.querySelectorAll("[data-sym-text]").forEach(e=>{e.textContent=t(e.dataset.symText);});
+      choices(original);load(choice.value);msg("");dialog.showModal();if(draft)paint();
+    });
+    dialog.addEventListener("cancel",e=>{if(!mayDiscard())e.preventDefault();});
+    control("close").onclick=()=>{if(mayDiscard())dialog.close();};
+    control("new").onclick=()=>{if(mayDiscard()){load("",true);msg("");control("ko").focus();}};
+    choice.onchange=()=>{if(mayDiscard()){load(choice.value);msg("");}else choice.value=original;};
+    control("import").onclick=()=>{if(mayDiscard())control("file").click();};
+    control("file").onchange=async e=>{
+      const [file]=e.currentTarget.files;
+      e.currentTarget.value="";
+      if(!file)return;
+      try{
+        if(file.size>SymbolLibrary.maxBytes)throw Error("limit");
+        const input=await file.text();
+        const imported=file.name.toLowerCase().endsWith(".kicad_sym")?SymbolLibrary.importKiCad(input):
+          {items:SymbolLibrary.unpack(JSON.parse(input)),skipped:0};
+        if(!imported.items.length)throw Error("invalid");
+        const next=new Map(items.map(s=>[s.key,s])), added=[];
+        for(const entry of imported.items){
+          const old=Circuit.definitions.get(entry.key)??next.get(entry.key);
+          if(old&&JSON.stringify(old)!==JSON.stringify(entry))entry.key=SymbolLibrary.key();
+          next.set(entry.key,entry);added.push(entry);
+        }
+        const saved=commit([...next.values()]);
+        choices(added[0].key);load(added[0].key);
+        const message=lang()==="en"?`Imported ${added.length} · Skipped ${imported.skipped}`:`${added.length}개 가져옴 · ${imported.skipped}개 건너뜀`;
+        msg(saved?message:message+" · "+t("temporary"));
+      }catch(err){msg(t(err.message==="limit"?"limit":"bad"));}
+    };
+    control("export").onclick=async()=>{
+      try{if(await window.circuitTransport.save(serialize(items),"CircuitDesk.cdesklib",lang()))msg(t("exported"));}
+      catch{msg(t("exportError"));}
+    };
+    for(const id of ["line","rect","circle"])control(id).onclick=()=>{
+      shape=id;
+      for(const type of ["line","rect","circle"])control(type).setAttribute("aria-pressed",type===id);
+    };
+    control("line").click();
+    control("undo").onclick=()=>{if(draft.graphics.length){draft.graphics.pop();dirty=true;paint();}};
+    control("addPin").onclick=()=>{
+      if(draft.pins.length>=256)return;
+      let num=1;
+      while(draft.pins.some(p=>p[2]===String(num)))num++;
+      const y=Math.min(390,2*draft.pins.length);
+      draft.pins.push([-5,y,String(num),"","",-2,y]);dirty=true;pinRows();paint();
+      control("pins").lastElementChild.querySelector("input").focus();
+    };
+    form.addEventListener("input",()=>{dirty=true;});
+    form.onsubmit=e=>{
+      e.preventDefault();
+      try{
+        const edited=SymbolLibrary.normalize({...draft,...Object.fromEntries(fields.map(k=>[k,control(k).value.trim()])),key:SymbolLibrary.key()});
+        const saved=commit([...items.filter(s=>s.key!==original),edited]);
+        choices(edited.key);load(edited.key);msg(t(saved?"saved":"temporary"));
+      }catch(err){msg(t(err.message==="limit"?"limit":"valid"));}
+    };
+    control("delete").onclick=()=>{
+      if(!confirm(t("confirmDelete")))return;
+      const saved=commit(items.filter(s=>s.key!==original));
+      choices("");load("");msg(saved?"":t("temporary"));
+    };
+    return {items:()=>items};
+  }
+  return {attach};
+})();
+
+</script>
+<script>
+"use strict";
 (() => {
   const {symbols, library, empty, parse, check, real, netlist, bom, rotate, origin, ends, pinAt, equal, onWire} = Circuit;
   const $ = id => document.getElementById(id);
@@ -1725,6 +2184,8 @@ const PCBView = (() => {
     undo:["실행 취소","Undo"], redo:["다시 실행","Redo"], sample:["LED 예제","LED example"], export:["내보내기","Export"],
     exportNet:["KiCad 넷리스트 (.net)","KiCad netlist (.net)"], exportCsv:["부품 목록 (.csv)","Bill of materials (.csv)"], exportPng:["회로도 이미지 (.png)","Schematic image (.png)"],
     library:["부품 라이브러리","Symbol library"], search:["부품 검색","Find symbols"], schematic:["회로도 캔버스","Schematic canvas"],
+    manageSymbols:["라이브러리 관리","Manage library"],
+    espPinOne:["Ai-Thinker ESP32-S 모듈의 1번은 GND입니다. 모듈 윗면에서 안테나를 위로 두면 왼쪽 맨 위 패드입니다.","Ai-Thinker ESP32-S pin 1 is GND. Viewed from above with the antenna up, it is the uppermost pad on the left."],
     profiles:["부품 분야","Symbol category"], templates:["분야별 예제","Starter circuits"],
     templateLoaded:["{0} 예제를 열었습니다. 선택한 기기의 핀과 풋프린트를 확인하세요.","Opened {0}. Verify the pin mapping and footprint for your hardware."],
     fiveAtGpio:["{0} · {1}번 핀이 5V 네트에 연결됨","{0} · Pin {1} is connected to a 5 V net"],
@@ -1822,8 +2283,9 @@ const PCBView = (() => {
   }
   function renderLibrary() {
     const query = $("search").value.trim().toLowerCase(), items = [];
-    for (const s of symbols) {
-      if (category!=="all" && s.category!==category && !(s.category==="shared" && ["esp","pi"].includes(category))) continue;
+    for (const s of [...symbols,...symbolEditor.items().map(item=>library.get(item.key))]) {
+      const group=s.category??"basic";
+      if (category!=="all" && group!==category && !(group==="shared" && ["esp","pi"].includes(category))) continue;
       if (query && ![s.en,s.ko,s.prefix,s.value,...s.pins.map(pin=>pin[3]??"")].join(" ").toLowerCase().includes(query)) continue;
       const b = document.createElement("button"), code = document.createElement("span"), title = document.createElement("span");
       b.className = "symbol"; b.dataset.kind = s.key;
@@ -1849,6 +2311,7 @@ const PCBView = (() => {
     $("value").disabled = $("footprint").disabled = !realPart;
     $("apply").disabled = !(realPart || label);
     $("pin-table").hidden = !part;
+    $("pin-one-note").hidden = !symbol?.pinOne;
     $("pin-rows").replaceChildren(...(part ? symbol.pins.map(pin => {
       const row = document.createElement("tr");
       row.insertCell().textContent = pin[2] + (pin[3] ? " · "+pin[3] : "");
@@ -1886,6 +2349,7 @@ const PCBView = (() => {
   function setTool(next) {tool=next; start=null; notice=null; heading(); controls(); status(); paint();}
   function change(action) {
     const before = copy(project); action();
+    Circuit.syncSymbols(project);
     if(project.Board) {
       const ids=new Set(project.Parts.map(part=>part.Id));
       project.Board.Placement=project.Board.Placement.filter(item=>ids.has(item.Id));
@@ -2119,7 +2583,7 @@ const PCBView = (() => {
     sheet.focus({preventScroll:true});
   });
   document.addEventListener("keydown",e => {
-    if ($("label-dialog").open || e.target.matches("input, textarea, select, [contenteditable]")) return;
+    if ($("label-dialog").open || $("symbol-dialog").open || e.target.matches("input, textarea, select, [contenteditable]")) return;
     const key = e.key.toLowerCase();
     if(boardView.isOpen()&&!e.ctrlKey&&!e.metaKey)return;
     if (e.ctrlKey || e.metaKey) {
@@ -2149,7 +2613,11 @@ const PCBView = (() => {
   window.addEventListener("blur",resetPan);
 
   function drawingBounds() {
-    const points = project.Parts.flatMap(p => [origin(p),...library.get(p.Kind).pins.map(pin => pinAt(p,pin))])
+    const points = project.Parts.flatMap(p => {
+      const s=library.get(p.Kind), pins=s.pins.map(pin=>pinAt(p,pin));
+      if(s.graphics)for(const x of [-s.halfWidth,s.halfWidth])for(const y of [-s.height,s.height])pins.push(pinAt(p,[x,y]));
+      return [origin(p),...pins];
+    })
       .concat(project.Wires.flatMap(ends),project.Junctions.map(origin),
         project.Labels.flatMap(m => [origin(m),[m.X+Math.min(48,m.Name.length*0.65+2),m.Y]]));
     if (!points.length) return underlay ? {left:underlay.left,top:underlay.top,w:underlay.w,h:underlay.h} : {left:-14,top:-10,w:28,h:20};
@@ -2248,8 +2716,8 @@ const PCBView = (() => {
   function circle(ctx, [x,y], radius, fill) {
     ctx.beginPath(); ctx.arc(x,y,radius,0,Math.PI*2); if (fill) ctx.fill(); else ctx.stroke();
   }
-  function drawPart(ctx,p,map,scale,color,caption) {
-    const s = library.get(p.Kind), [x,y] = map(origin(p));
+  function drawPart(ctx,p,map,scale,color,caption,s=library.get(p.Kind)) {
+    const [x,y] = map(origin(p));
     ctx.save(); ctx.translate(x,y); ctx.rotate(p.Turn*Math.PI/2); ctx.scale(scale,scale);
     ctx.strokeStyle = ctx.fillStyle = color;
     ctx.lineWidth = Math.max(.088,1.3/scale);
@@ -2266,13 +2734,42 @@ const PCBView = (() => {
       ctx.beginPath();ctx.arc(2.5,0,2.92,-.66,.66);ctx.stroke();
     } else if(p.Kind==="test-point"){
       line(-4,0,-1.08,0);circle(ctx,[0,0],1.08,false);circle(ctx,[0,0],.28,true);
+    } else if (s.graphics) {
+      for(const [shape,...a] of s.graphics){
+        if(shape==="rect")ctx.strokeRect(a[0],a[1],a[2]-a[0],a[3]-a[1]);
+        else if(shape==="circle")circle(ctx,a,a[2],false);
+        else if(shape==="arc") {
+          const [ax,ay,bx,by,cx,cy]=a, ux=bx-ax, uy=by-ay, vx=cx-ax, vy=cy-ay;
+          const determinant=2*(ux*vy-uy*vx);
+          if(Math.abs(determinant)<.001){path(ctx,[[ax,ay],[bx,by],[cx,cy]]);continue;}
+          const u=ux*ux+uy*uy, v=vx*vx+vy*vy;
+          const ox=(vy*u-uy*v)/determinant, oy=(ux*v-vx*u)/determinant;
+          const angle=(x,y)=>Math.atan2(y-oy,x-ox), start=angle(0,0), end=angle(vx,vy), mid=angle(ux,uy);
+          const delta=(angle)=>(angle-start+Math.PI*2)%(Math.PI*2);
+          ctx.beginPath();ctx.arc(ax+ox,ay+oy,Math.hypot(ox,oy),start,end,delta(mid)>delta(end));ctx.stroke();
+        } else path(ctx,Array.from({length:a.length/2},(_,i)=>[a[2*i],a[2*i+1]]));
+      }
+      for(const [px,py,num,name,,ex,ey] of s.pins){
+        line(px,py,ex,ey);
+        if(caption&&scale>=5){
+          ctx.font="bold 1.05px Segoe UI, sans-serif";
+          const horizontal=Math.abs(ex-px)>=Math.abs(ey-py);
+          ctx.textAlign=horizontal?(ex>=px?"left":"right"):"center";
+          ctx.fillText(name||num,horizontal?ex+(ex>=px?.18:-.18):px,ey+(horizontal?-.3:ey>py?-.32:.97));
+        }
+      }
     } else if (s.module) {
       box(-s.halfWidth,-s.height,s.halfWidth*2,s.height*2);
-      for (const [px,py,,name] of s.pins) {
+      for (const [px,py,num,name] of s.pins) {
         line(px,py,Math.sign(px)*s.halfWidth,py);
-        if (caption && scale>=5) {
+        if (caption && s.pinOne && num==="1") {
+          ctx.save();ctx.fillStyle=ctx.strokeStyle="#ad3920";
+          circle(ctx,[Math.sign(px)*(s.halfWidth+.69),py],.39,true);
+          ctx.font="bold "+Math.max(1.3,9/scale)+"px Segoe UI, sans-serif";ctx.textAlign="left";
+          ctx.fillText("1 · "+name,-s.halfWidth+.42,py+.4);ctx.restore();
+        } else if (caption && scale>=5) {
           ctx.font="1.02px Segoe UI, sans-serif"; ctx.textAlign=px<0?"left":"right";
-          ctx.fillText(name,Math.sign(px)*(s.halfWidth-.43),py+.32);
+          ctx.fillText(s.pinOne?num+" · "+name:name,Math.sign(px)*(s.halfWidth-.43),py+.32);
         }
       }
       if(s.art==="microphone") {
@@ -2330,7 +2827,7 @@ const PCBView = (() => {
     const ty = horizontal ? y-Math.max(s.height??1,s.art==="speaker"?2.06:p.Kind==="led"?1.75:1.3)*scale-bold : y-2;
     ctx.textAlign=horizontal?"center":"left"; ctx.fillText(p.Ref,tx,ty);
     ctx.font=small+font; ctx.fillText(p.Value,tx,ty+small+3);
-    if (scale < 12) return;
+    if (scale < 12 || s.pinOne) return;
     for (const pin of s.pins) {
       const [sx,sy]=map(pinAt(p,pin)), [dx,dy]=rotate([pin[0]>0?-.78:.78,0],p.Turn);
       ctx.textAlign=horizontal?"center":"right";
@@ -2430,6 +2927,13 @@ const PCBView = (() => {
       fileOperation=true;
       try {return await window.circuitTransport.save(blob,fileStem()+"-PCB.png",lang);}
       finally {fileOperation=false;}
+    }
+  });
+  const symbolEditor=SymbolEditor.attach({
+    storage, lang:()=>lang, draw:drawPart, projectSymbols:()=>project.Symbols??[],
+    refresh:(focus=false)=>{
+      if(focus){$("search").value="";category="custom";$("profile").value=category;}
+      renderLibrary();
     }
   });
   render();
