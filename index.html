@@ -95,6 +95,7 @@ footer { padding: 6px 14px; background: #edf4f1; border-top: 1px solid var(--lin
 #coords { white-space: nowrap; }
 .release-mark { align-self: center; color: #38545a; font-weight: 650; white-space: nowrap; }
 .utility [aria-pressed="true"] { color: #fff; background: #076756; border-color: #076756; }
+[data-action="scope-probe"][aria-pressed="true"] { color: #fff; background: #076756; border-color: #076756; }
 #status { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 dialog { color: var(--ink); border: 1px solid var(--line); border-radius: 10px; width: min(370px, 92vw); }
 dialog::backdrop { background: #122e3060; }
@@ -117,7 +118,12 @@ dialog::backdrop { background: #122e3060; }
 .sim-table th { position: sticky; top: 0; }
 .sim-table td { font-variant-numeric: tabular-nums; }
 #sim-wave { padding-top: 10px; }
-#sim-waveform { width: 100%; height: auto; margin-top: 7px; border: 1px solid var(--line); }
+#sim-wave h3 { margin: 6px 0; font-size: 1rem; }
+#sim-waveform { display: block; width: 100%; height: auto; margin: 8px 0; border: 1px solid #34535a; border-radius: 7px; cursor: crosshair; }
+#sim-cursor { width: 100%; accent-color: #96702a; }
+#sim-readout, #sim-supply-current { font-variant-numeric: tabular-nums; font-size: .9rem; color: #23434a; }
+#sim-bench { margin: 10px 0; border: 1px solid var(--line); border-radius: 6px; }
+#sim-bench #sim-supply-current { grid-column: span 2; }
 #local-ai { border: 1px solid var(--line); border-radius: 7px; padding: 8px; margin-top: 12px; }
 #local-ai summary { cursor: pointer; font-weight: 650; }
 #ai-result { resize: vertical; font: inherit; }
@@ -214,7 +220,7 @@ dialog::backdrop { background: #122e3060; }
   
   
 </head>
-<body>
+<body data-starter-project="esp32-audio">
   <header class="top">
     <div class="brand"><span class="logo" aria-hidden="true">⌁</span><div><strong>Circuit Desk</strong><small data-t="subtitle"></small></div></div>
     <div class="project-name" id="project-name"></div>
@@ -237,6 +243,7 @@ dialog::backdrop { background: #122e3060; }
       <button data-tool="wire"><span data-t="wire"></span><kbd>W</kbd></button>
       <button data-tool="label"><span data-t="label"></span><kbd>L</kbd></button>
       <button data-tool="junction"><span data-t="junction"></span><kbd>J</kbd></button>
+      <button data-action="scope-probe" aria-pressed="false" data-t="scopeProbe"></button>
     </div>
     <div class="cluster">
       <button data-action="rotate"><span data-t="rotate"></span><kbd>R</kbd></button>
@@ -276,6 +283,7 @@ dialog::backdrop { background: #122e3060; }
       <div class="net-controls">
         <label><span data-t="netTrace"></span><select id="net-trace" data-label="netTrace"></select></label>
         <button type="button" id="net-fit" data-t="netFit" hidden></button>
+        <button type="button" id="net-scope" data-action="simulate" data-t="netScope" hidden></button>
         <span id="net-description" role="status"></span>
       </div>
       <button id="start-sample" class="starter" data-action="sample" data-t="openExample" hidden></button>
@@ -648,6 +656,8 @@ const CircuitProfiles = (() => {
   ];
   const starters = [
     ["sample","기본 LED","Basic LED"],
+    ["dc-bench","DC 전원 · 분압기","DC supply · voltage divider"],
+    ["rc-bench","RC 충전·방전","RC charge and discharge"],
     ["esp","ESP32 · I²C 연결","ESP32 · I²C interface"],
     ["esp32-audio","ESP32-S · 버튼 녹음기","ESP32-S · Push-to-record voice memo"],
     ["pi","Raspberry Pi · I²C 연결","Raspberry Pi · I²C interface"],
@@ -670,6 +680,26 @@ const CircuitProfiles = (() => {
       p.Labels.push({Name:name,X:end[0],Y:end[1]});
     }
     function connect(entries) {for(const [part,pin,name] of entries) label(part,pin,name);}
+    if (category==="dc-bench") {
+      add("dc-supply",-12,8);
+      const upper=add("resistor",-12,-6), lower=add("resistor",12,-6);
+      upper.Value=lower.Value="1 kΩ";
+      c.route(p,[-16,8],[-16,-6],false);
+      c.route(p,[-8,-6],[8,-6],false);
+      c.route(p,[16,-6],[16,8],false);
+      c.route(p,[16,8],[-8,8],false);
+      p.Labels.push({X:-16,Y:8,Name:"SUPPLY"},{X:0,Y:-6,Name:"MID"},{X:16,Y:8,Name:"GND"});
+      return p;
+    }
+    if (category==="rc-bench") {
+      const r=add("resistor",-10,-6), capacitor=add("capacitor",10,5);
+      r.Value="1 kΩ";capacitor.Value="1 µF";capacitor.Turn=1;
+      c.route(p,[-20,-6],[-14,-6],false);
+      c.route(p,[-6,-6],[10,1],false);
+      c.route(p,[10,9],[10,14],false);
+      p.Labels.push({X:-20,Y:-6,Name:"INPUT"},{X:10,Y:-6,Name:"OUT"},{X:10,Y:14,Name:"GND"});
+      return p;
+    }
     if (category==="esp32-audio") {
       // Net labels match the named signal columns in the construction guide.
       function part(kind,ref,value,x,y,turn=0) {
@@ -1134,6 +1164,8 @@ const Circuit = (() => {
     two("led", "LED", "LED", "D", "LED", "LED_THT:LED_D5.0mm", true),
     two("switch", "스위치 (SPST)", "Switch (SPST)", "SW", "SW_SPST"),
     two("pushbutton", "누름 버튼 (NO)", "Momentary pushbutton (NO)", "SW", "SW_Push"),
+    {key:"dc-supply",ko:"DC 전원 공급기",en:"DC power supply",prefix:"V",value:"5 V",footprint:"",
+      height:1.7,pins:[[-4,0,"1","+"],[4,0,"2","−"]]},
     {key:"test-point",ko:"테스트 포인트",en:"Test point",prefix:"TP",value:"Test point",footprint:"",pins:[[-4,0,"1"]]},
     two("fuse", "퓨즈", "Fuse", "F", "Fuse"),
     header(2), header(3), header(4), dip(8), dip(14), dip(16),
@@ -4499,25 +4531,39 @@ var qrcode = function() {
 <script>
 "use strict";
 const WireView = (() => {
+  const columnStep=32, rowStep=13, width=134;
   function layout(report,doc,circuit) {
     const partByRef=new Map(doc.Parts.map(p=>[p.Ref,p]));
     const rails=new Map([["+5V",1],["+3V3",2],["GND",3]]);
-    const nets=report.nets.slice().sort((a,b)=>(rails.get(a.name)??4)-(rails.get(b.name)??4)||a.name.localeCompare(b.name));
+    const connected=new Map(report.nets.map(net=>[net.name,net]));
+    const individual=new Map();
+    for(const part of doc.Parts){
+      const symbol=circuit.library.get(part.Kind);
+      if(symbol.power)continue;
+      for(const pin of symbol.pins){
+        const name=report.atNet.get(String(circuit.pinAt(part,pin)));
+        if(!name||connected.has(name))continue;
+        const net=individual.get(name)??{name,conflict:false,terms:[]};
+        net.terms.push({ref:part.Ref,pin:pin[2]});individual.set(name,net);
+      }
+    }
+    const nets=[...connected.values(),...individual.values()]
+      .sort((a,b)=>(rails.get(a.name)??4)-(rails.get(b.name)??4)||a.name.localeCompare(b.name));
     let y=0;
     const lanes=nets.map(net=>{
       const rows=[];
-      for(let i=0;i<net.terms.length;i+=5)rows.push(net.terms.slice(i,i+5).map(term=>{
+      for(let i=0;i<net.terms.length;i+=4)rows.push(net.terms.slice(i,i+4).map(term=>{
         const part=partByRef.get(term.ref);
-        const name=part&&circuit.library.get(part.Kind).pins.find(pin=>pin[2]===term.pin)?.[3];
-        return {ref:term.ref+"."+term.pin,name};
+        const symbol=part&&circuit.library.get(part.Kind), name=symbol?.pins.find(pin=>pin[2]===term.pin)?.[3];
+        return {ref:term.ref+"."+term.pin,number:term.pin,name,part,symbol};
       }));
-      const lane={name:net.name,conflict:net.conflict,top:y,rows,height:4+rows.length*9};
+      const lane={name:net.name,conflict:net.conflict,top:y,rows,height:5+rows.length*rowStep};
       y+=lane.height;
       return lane;
     });
-    return {lanes,bounds:{left:-5,top:-5,w:138,h:Math.max(20,y+9)}};
+    return {lanes,bounds:{left:-5,top:-5,w:width+10,h:Math.max(20,y+9)}};
   }
-  function paint(ctx,map,scale,diagram,selected) {
+  function paint(ctx,map,scale,diagram,selected,drawPart,lang) {
     const point=(x,y)=>map([x,y]), edge=(x,y,w,h)=>{
       const [a,b]=point(x,y);ctx.fillRect(a,b,w*scale,h*scale);
     };
@@ -4528,29 +4574,34 @@ const WireView = (() => {
     ctx.textAlign="left";ctx.textBaseline="middle";ctx.lineCap="round";
     for(const lane of diagram.lanes) {
       const {top,rows,name}=lane, base=top+5.7, highlight=selected===name;
-      if(highlight){ctx.fillStyle="#e7f0ff";edge(-2,top-.5,132,lane.height);}
+      if(highlight){ctx.fillStyle="#e7f0ff";edge(-2,top-.5,width+1,lane.height);}
       ctx.fillStyle=ctx.strokeStyle=lane.conflict?"#a0331c":highlight?"#165bc0":"#173b42";
       const labelSize=Math.max(10,Math.min(44,2.35*scale));
       ctx.font="bold "+labelSize+"px Segoe UI, sans-serif";
       ctx.fillText(name,...point(0,top+1.5),126*scale);
       ctx.lineWidth=highlight?Math.max(3.4,.42*scale):Math.max(2,.32*scale);
-      if(rows.length>1)route([[1,base],[1,base+9*(rows.length-1)]]);
+      if(rows.length>1)route([[1,base],[1,base+rowStep*(rows.length-1)]]);
       rows.forEach((row,r)=>{
-        const y=base+r*9;
-        route([[1,y],[13+(row.length-1)*24,y]]);
-        row.forEach(({ref,name:pin},column)=>{
-          const x=13+column*24;
+        const y=base+r*rowStep;
+        route([[1,y],[18+(row.length-1)*columnStep,y]]);
+        row.forEach(({ref,number,name:pin,part,symbol},column)=>{
+          const x=18+column*columnStep,left=x-14;
           route([[x,y],[x,y+1]]);
           ctx.beginPath();ctx.arc(...point(x,y),highlight?Math.max(3.1,.46*scale):Math.max(2.1,.33*scale),0,2*Math.PI);ctx.fill();
-          const ink=ctx.fillStyle;ctx.fillStyle="#fff";edge(x-8,y+1,16,4.8);ctx.fillStyle=ink;
-          ctx.strokeRect(...point(x-8,y+1),16*scale,4.8*scale);
-          ctx.textAlign="center";ctx.font="bold "+Math.max(8,Math.min(31,1.8*scale))+"px Segoe UI, sans-serif";
-          ctx.fillText(ref,...point(x,y+(pin?2.45:3.4)),15*scale);
-          if(pin){
-            ctx.font=Math.max(7,Math.min(24,1.45*scale))+"px Segoe UI, sans-serif";
-            ctx.fillText(pin,...point(x,y+4.3),15*scale);
+          const ink=ctx.fillStyle;ctx.fillStyle="#fff";edge(left,y+1,29,9);ctx.fillStyle=ink;
+          ctx.strokeRect(...point(left,y+1),29*scale,9*scale);
+          if(part&&symbol) {
+            const extentX=Math.max(symbol.halfWidth??2,...symbol.pins.map(p=>Math.abs(p[0])));
+            const extentY=Math.max(symbol.height??1.5,...symbol.pins.map(p=>Math.abs(p[1])));
+            const glyph=Math.min(3.3/extentX,2.6/extentY)*scale;
+            drawPart(ctx,{...part,X:0,Y:0,Turn:0},()=>point(left+4.45,y+5.6),glyph,ink,false,symbol);
           }
-          ctx.textAlign="left";
+          const family="px Segoe UI, Malgun Gothic, sans-serif", padding=9.1, available=18.8*scale;
+          ctx.font="bold "+Math.max(9,Math.min(35,2.2*scale))+family;
+          ctx.fillText(part?part.Ref+" · "+(part.Value||symbol[lang]):ref,...point(left+padding,y+3.05),available);
+          ctx.font=Math.max(8,Math.min(28,1.65*scale))+family;
+          if(symbol)ctx.fillText(symbol[lang],...point(left+padding,y+5.7),available);
+          ctx.fillText(number+(pin?" · "+pin:""),...point(left+padding,y+8.1),available);
         });
       });
     }
@@ -4576,94 +4627,163 @@ const CircuitSimulation = (() => {
   }
   const netsFor = (report,circuit,part) => circuit.library.get(part.Kind).pins.map(pin=>
     report.atNet.get(String(circuit.pinAt(part,pin))));
-  function estimate(doc,report,circuit,{sources=[],closed=[],rails=true,vLogic=3.3}={}) {
-    const names=[...new Set([...report.atNet.values(),...report.nets.map(n=>n.name)])];
-    const parent=new Map(names.map(n=>[n,n]));
-    function root(n) {
-      let r=n;
-      while(parent.get(r)!==r)r=parent.get(r);
-      while(n!==r){const next=parent.get(n);parent.set(n,r);n=next;}
-      return r;
-    }
-    if(names.length>256)return {limit:true,rows:[]};
-    const active=new Set(closed), resistors=[], omitted=new Set(), forced=new Map();
+  function supplyVoltage(value) {
+    const match=/^(\d+(?:[.,]\d+)?)\s*V?$/i.exec(value.trim());
+    const volts=match?Number(match[1].replace(",",".")):NaN;
+    return volts>=0&&volts<=30?volts:NaN;
+  }
+  function farads(value) {
+    const m=/^(\d+(?:[.,]\d+)?)\s*([pnumµμ]?)f$/i.exec(value.trim());
+    const unit={p:1e-12,n:1e-9,u:1e-6,m:1e-3,"µ":1e-6,"μ":1e-6};
+    return m?Number(m[1].replace(",","."))*(unit[m[2].toLowerCase()]??1):NaN;
+  }
+  function estimate(doc,report,circuit,{sources=[],closed=[],rails=true,vLogic=3.3,capacitorStep=null}={}) {
+    const names=new Set([...report.atNet.values(),...report.nets.map(n=>n.name)]);
+    if(names.size>256)return {limit:true,rows:[],branches:[],omitted:[]};
+    const ground=names.has("GND")?"GND":Symbol("reference");
+    const active=new Set(closed), edges=[], opened=[], omitted=[], values=new Map(), currents=new Map();
+    const add=(a,b,type,value,ref,previous=0)=>edges.push({a,b,type,value,ref,previous});
+    const dynamic=e=>e.type==="capacitor";
+    const resistive=e=>e.type==="resistor"||dynamic(e);
     for(const part of doc.Parts) {
       const [a,b,c]=netsFor(report,circuit,part);
       if(switchKinds.has(part.Kind)) {
         const end=part.Kind==="spdt"?(active.has(part.Ref)?c:b):active.has(part.Ref)?b:null;
-        if(a&&end)parent.set(root(a),root(end));
+        if(a&&end)add(a,end,"ideal",0,part.Ref);
+        else if(part.Kind!=="spdt"&&a&&b)opened.push({ref:part.Ref,near:[a,b],state:"known",amps:0});
       } else if(part.Kind==="resistor") {
         const r=ohms(part.Value);
-        if(a&&b&&Number.isFinite(r)&&r>0)resistors.push([a,b,1/r]);
-        else if(a&&b&&r===0)parent.set(root(a),root(b));
-        else omitted.add(part.Ref);
-      } else if(!["capacitor","polar","test-point"].includes(part.Kind)&&!circuit.library.get(part.Kind).power) {
-        omitted.add(part.Ref);
+        if(a&&b&&Number.isFinite(r))add(a,b,r?"resistor":"ideal",r,part.Ref);
+        else omitted.push(part.Ref);
+      } else if(part.Kind==="dc-supply") {
+        const v=supplyVoltage(part.Value);
+        if(a&&b&&Number.isFinite(v))add(a,b,"supply",v,part.Ref);
+        else omitted.push(part.Ref);
+      } else if(["capacitor","polar"].includes(part.Kind)) {
+        const c=farads(part.Value), previous=capacitorStep?.previous.get(part.Ref);
+        if(a&&b&&capacitorStep&&c>0&&Number.isFinite(previous))add(a,b,"capacitor",capacitorStep.seconds/c,part.Ref,previous);
+        else if(a&&b){
+          opened.push(capacitorStep?{ref:part.Ref,near:[a,b],state:"indeterminate"}:{ref:part.Ref,near:[a,b],state:"known",amps:0});
+          if(!(c>0))omitted.push(part.Ref);
+        }
+      } else if(part.Kind!=="test-point"&&!circuit.library.get(part.Kind).power) {
+        omitted.push(part.Ref);
       }
     }
-    function drive(n,v) {
-      if(!parent.has(n)||!Number.isFinite(v))return;
-      const id=root(n), values=forced.get(id)??[];
-      values.push(v);forced.set(id,values);
+    for(const [name,v] of fixedRails)if(rails&&name!=="GND"&&names.has(name))add(name,ground,"rail",v);
+    for(const {net,returnNet,volts,ref} of sources) {
+      if(names.has(net)&&(returnNet===undefined||names.has(returnNet))&&Number.isFinite(volts)&&volts>=0&&volts<=30)
+        add(net,returnNet??ground,"supply",volts,ref);
     }
-    for(const [n,v] of fixedRails)if(rails||n==="GND")drive(n,v);
-    for(const {net,volts} of sources)if(volts>=0&&volts<=24&&typeof volts==="number")drive(net,volts);
-    const fault=new Set(report.nets.filter(n=>n.conflict).map(n=>root(n.name)));
-    for(const [n,v] of forced)if(v.some(x=>Math.abs(x-v[0])>1e-8))fault.add(n);
-    const graph=new Map([...new Set(names.map(root))].map(n=>[n,[]]));
-    for(const [from,to,g] of resistors) {
-      const a=root(from),b=root(to);
-      if(a!==b){graph.get(a).push([b,g]);graph.get(b).push([a,g]);}
-    }
-    const values=new Map(), seen=new Set();
+    const graph=new Map([...names,ground].map(n=>[n,[]]));
+    for(const edge of edges){graph.get(edge.a).push(edge);if(edge.a!==edge.b)graph.get(edge.b).push(edge);}
+    const faults=new Set(report.nets.filter(n=>n.conflict).map(n=>n.name)), seen=new Set(), capDrops=new Map();
     for(const start of graph.keys()) {
       if(seen.has(start))continue;
-      const block=[start];seen.add(start);
-      for(const n of block)for(const [next] of graph.get(n))if(!seen.has(next)){seen.add(next);block.push(next);}
-      if(block.some(n=>fault.has(n))){for(const n of block)values.set(n,{state:"conflict"});continue;}
-      if(!block.some(n=>forced.has(n)))continue;
-      const unknown=block.filter(n=>!forced.has(n)), index=new Map(unknown.map((n,i)=>[n,i]));
-      const matrix=unknown.map(n=>{
-        const row=Array(unknown.length+1).fill(0), i=index.get(n);
-        for(const [next,g] of graph.get(n)) {
-          row[i]+=g;
-          if(forced.has(next))row[unknown.length]+=g*forced.get(next)[0];
-          else row[index.get(next)]-=g;
-        }
-        return row;
+      const block=[start], links=new Set();seen.add(start);
+      for(const node of block)for(const e of graph.get(node)){
+        links.add(e);
+        const next=e.a===node?e.b:e.a;
+        if(!seen.has(next)){seen.add(next);block.push(next);}
+      }
+      const hasReference=block.includes(ground), reference=hasReference?ground:start;
+      const nodes=block.filter(n=>n!==reference), index=new Map(nodes.map((n,i)=>[n,i]));
+      const ideal=[...links].filter(e=>!resistive(e)), size=nodes.length+ideal.length;
+      if(size>420)return {limit:true,rows:[],branches:[],omitted:[]};
+      const matrix=Array.from({length:size},()=>new Float64Array(size+1));
+      for(const edge of links) {
+        const {a,b,value,previous}=edge;
+        if(!resistive(edge)||a===b)continue;
+        const i=index.get(a),j=index.get(b),g=1/value;
+        if(i!==undefined){matrix[i][i]+=g;matrix[i][size]+=g*previous;if(j!==undefined)matrix[i][j]-=g;}
+        if(j!==undefined){matrix[j][j]+=g;matrix[j][size]-=g*previous;if(i!==undefined)matrix[j][i]-=g;}
+      }
+      ideal.forEach(({a,b,value},k)=>{
+        const i=index.get(a),j=index.get(b), row=nodes.length+k;
+        if(i!==undefined){matrix[i][row]++;matrix[row][i]++;}
+        if(j!==undefined){matrix[j][row]--;matrix[row][j]--;}
+        matrix[row][size]=value;
       });
-      const solution=solve(matrix);
+      const solution=block.some(n=>faults.has(n))?null:solve(matrix);
+      const voltage=n=>n===reference?0:solution[index.get(n)];
       for(const n of block) {
-        const volts=forced.get(n)?.[0]??solution?.[index.get(n)];
-        if(Number.isFinite(volts))values.set(n,{state:"known",volts});
+        if(!solution)values.set(n,{state:"conflict"});
+        else if(hasReference&&Number.isFinite(voltage(n)))values.set(n,{state:"known",volts:voltage(n)});
+      }
+      for(const e of links){
+        if(!e.ref)continue;
+        const a=solution?voltage(e.a):NaN,b=solution?voltage(e.b):NaN;
+        const amps=solution?(resistive(e)?(a-b-e.previous)/e.value:solution[nodes.length+ideal.indexOf(e)]):NaN;
+        if(dynamic(e)&&Number.isFinite(a-b))capDrops.set(e.ref,a-b);
+        const near=[e.a,e.b].filter(n=>typeof n==="string");
+        const base={ref:e.ref,near,supply:e.type==="supply"};
+        if(Number.isFinite(amps))currents.set(e,{...base,state:"known",amps});
+        else currents.set(e,{...base,state:solution?"indeterminate":"conflict"});
       }
     }
-    const rows=names.sort((a,b)=>a.localeCompare(b)).map(name=>{
-      const result=values.get(root(name))??{state:"floating"};
-      const logic=result.state!=="known"?"—":result.volts>vLogic+.001?"OV":result.volts<=vLogic*.3?"LOW":
+    const rows=[...names].sort((a,b)=>a.localeCompare(b)).map(name=>{
+      const result=values.get(name)??{state:"floating"};
+      const logic=result.state!=="known"?"—":result.volts>vLogic+.001||result.volts<-.001?"OV":result.volts<=vLogic*.3?"LOW":
         result.volts>=vLogic*.7?"HIGH":"X";
       return {name,...result,logic};
     });
-    return {rows,omitted:[...omitted],vLogic,referenceKnown:parent.has("GND")};
+    if(!capacitorStep)for(const part of doc.Parts){
+      if(!["capacitor","polar"].includes(part.Kind)||!(farads(part.Value)>0))continue;
+      const [a,b]=netsFor(report,circuit,part), va=values.get(a)?.volts,vb=values.get(b)?.volts;
+      if(Number.isFinite(va-vb))capDrops.set(part.Ref,va-vb);
+    }
+    return {rows,branches:[...currents.values(),...opened].sort((a,b)=>a.ref.localeCompare(b.ref)),
+      omitted,vLogic,referenceKnown:names.has("GND"),capDrops};
   }
   function solve(rows) {
-    const n=rows.length;
-    for(let i=0;i<n;i++){
-      let largest=i;
-      for(let j=i+1;j<n;j++)if(Math.abs(rows[j][i])>Math.abs(rows[largest][i]))largest=j;
-      if(Math.abs(rows[largest][i])<1e-15)return null;
-      [rows[i],rows[largest]]=[rows[largest],rows[i]];
-      const diagonal=rows[i][i];
-      for(let k=i;k<=n;k++)rows[i][k]/=diagonal;
+    const n=rows.length, pivots=[], free=[], tolerance=1e-12;
+    for(let col=0;col<n;col++){
+      const row=pivots.length;
+      let largest=row;
+      for(let j=row+1;j<n;j++)if(Math.abs(rows[j][col])>Math.abs(rows[largest][col]))largest=j;
+      if(row===n||Math.abs(rows[largest][col])<tolerance){free.push(col);continue;}
+      [rows[row],rows[largest]]=[rows[largest],rows[row]];
+      const diagonal=rows[row][col];
+      for(let k=col;k<=n;k++)rows[row][k]/=diagonal;
       for(let j=0;j<n;j++){
-        if(i===j)continue;
-        const f=rows[j][i];
-        for(let k=i;k<=n;k++)rows[j][k]-=f*rows[i][k];
+        if(row===j||!rows[j][col])continue;
+        const f=rows[j][col];
+        for(let k=col;k<=n;k++)rows[j][k]-=f*rows[row][k];
       }
+      pivots.push(col);
     }
-    return rows.map(r=>r[n]);
+    if(rows.slice(pivots.length).some(r=>Math.abs(r[n])>tolerance))return null;
+    const values=Array(n);
+    pivots.forEach((col,row)=>{if(!free.some(k=>Math.abs(rows[row][k])>tolerance))values[col]=rows[row][n];});
+    return values;
   }
-  return {estimate,ohms,switchKinds};
+  function trace(doc,report,circuit,{options,input,duration,hz,rising}) {
+    const names=new Set(report.atNet.values()), halfPeriod=.5/hz;
+    if(!input||names.size>48||doc.Parts.length>150||duration*hz>8)return null;
+    function evaluate(high,capacitorStep) {
+      return estimate(doc,report,circuit,{...options,capacitorStep,
+        sources:[...(options.sources??[]),{net:input,volts:high?options.vLogic:0}]});
+    }
+    const initial=evaluate(!rising);
+    if(!initial.capDrops?.size)return null;
+    let previous=initial.capDrops,time=0;
+    const results=[{time,high:!rising,result:initial}];
+    let active=rising;
+    while(time<duration){
+      const nextSwitch=(Math.floor(time/halfPeriod+1e-9)+1)*halfPeriod;
+      const end=Math.min(duration,nextSwitch), steps=Math.max(1,Math.ceil((end-time)/Math.min(duration/160,halfPeriod/26)));
+      const start=time;
+      for(let i=1;i<=steps;i++){
+        time=i===steps?end:start+(end-start)*i/steps;
+        const result=evaluate(active,{seconds:(end-start)/steps,previous});
+        if(!result.capDrops?.size)return null;
+        previous=result.capDrops;results.push({time,high:active,result});
+      }
+      active=!active;
+    }
+    return results;
+  }
+  return {estimate,trace,ohms,supplyVoltage,switchKinds};
 })();
 if(typeof module==="object")module.exports=CircuitSimulation;
 
@@ -4677,11 +4797,23 @@ const ReleaseTools = (() => {
     addressHelp:["게시된 주소를 입력하면 이 기기에서 QR을 만듭니다.","Enter the published address to generate a QR code on this device."],
     badUrl:["http:// 또는 https://로 시작하는 주소를 입력하세요.","Enter a URL beginning with http:// or https://."],
     generate:["QR 만들기","Generate QR"], download:["QR PNG 저장","Save QR PNG"], close:["닫기","Close"],
-    sim:["디지털·전압 시뮬레이션","Digital and voltage simulation"],
+    sim:["오실로스코프 · 회로 시뮬레이션","Oscilloscope and circuit simulation"],
     input:["시험할 입력 네트","Input net"], none:["연결 안 함","Disconnected"], logic:["HIGH 입력 전압 (V)","HIGH input (V)"],
     probe:["파형을 볼 네트","Waveform probe"], frequency:["시험 주파수 (Hz)","Test frequency (Hz)"],
-    waveform:["LOW/HIGH 계산값을 3주기 동안 번갈아 표시합니다. 전파 지연과 과도 상태는 계산하지 않습니다.",
-      "Three periods alternate between the calculated LOW and HIGH states. Propagation delay and transients are omitted."],
+    waveform:["LOW/HIGH 정상 상태 파형입니다. 가지 전류의 + 방향은 1번 핀에서 연결된 반대쪽 단자입니다.",
+      "Steady-state LOW/HIGH trace. Positive branch current flows from pin 1 toward the connected terminal."],
+    rcWaveform:["저항·커패시터 모델의 과도 파형입니다. 가지 전류의 + 방향은 1번 핀에서 연결된 반대쪽 단자입니다.",
+      "Transient trace from the resistor–capacitor model. Positive branch current flows from pin 1 toward the connected terminal."],
+    scope:["오실로스코프","Oscilloscope"], volts:["전압 (V)","Voltage (V)"], amps:["전류 (mA)","Current (mA)"],
+    branch:["전류를 볼 부품","Current branch"], measure:["측정 모드","Measurement"],
+    timebase:["시간축 (ms/div)","Timebase (ms/div)"], trigger:["트리거","Trigger"],
+    rising:["상승 에지","Rising edge"], falling:["하강 에지","Falling edge"],
+    cursor:["시간 커서","Time cursor"], readout:["커서","Cursor"], missing:["계산 가능한 신호 없음","No calculated trace"],
+    indeterminate:["전류 분배 미정","Indeterminate current sharing"],
+    bench:["가변 DC 전원","Variable DC supply"], enable:["출력 켜기","Output on"], positive:["+ 단자 네트","Positive terminal net"],
+    negative:["− 단자 네트","Negative terminal net"], voltage:["전원 전압 (V)","Supply voltage (V)"],
+    supplyCurrent:["+ 단자에서 나가는 전류","Current leaving positive terminal"],
+    supplySetup:["서로 다른 +·− 단자와 0~30 V를 선택하세요.","Choose distinct positive and negative nets and 0–30 V."],
     waveInput:["입력","Input"], waveProbe:["관측","Probe"],
     rail:["명명된 +5V·+3V3 전원 인가","Apply named +5V and +3V3 supplies"],
     switch:["스위치 상태","Switch states"], on:["닫힘 / NO","Closed / NO"],
@@ -4718,10 +4850,21 @@ const ReleaseTools = (() => {
       label("logic",'<input type="number" min="0.1" max="12" step="0.1" id="sim-volts" value="3.3">')+
       '<label class="sim-inline"><input type="checkbox" id="sim-rails" checked><span data-release="rail"></span></label></div>'+
       '<fieldset id="sim-switches"><legend data-release="switch"></legend><div id="sim-switch-list"></div></fieldset>'+
-      '<div class="sim-table"><table><thead><tr><th data-release="net"></th><th id="sim-result-label" data-release="now"></th><th id="sim-high-title" data-release="high"></th></tr></thead><tbody id="sim-results"></tbody></table></div>'+
-      '<section id="sim-wave" hidden><div class="sim-settings">'+label("probe",'<select id="sim-probe"></select>')+
+      '<fieldset id="sim-bench"><legend data-release="bench"></legend><div class="sim-settings">'+
+      label("positive",'<select id="sim-positive"></select>')+label("negative",'<select id="sim-negative"></select>')+
+      label("voltage",'<input id="sim-supply-volts" type="number" min="0" max="30" step="0.01" value="5">')+
+      '<label class="sim-inline"><input type="checkbox" id="sim-supply-on"><span data-release="enable"></span></label>'+
+      '<output id="sim-supply-current" aria-live="polite"></output></div></fieldset>'+
+      '<section id="sim-wave" hidden><h3 data-release="scope"></h3><div class="sim-settings">'+label("probe",'<select id="sim-probe"></select>')+
+      label("measure",'<select id="sim-measure"><option value="volts" data-release="volts"></option><option value="amps" data-release="amps"></option></select>')+
+      label("branch",'<select id="sim-branch" disabled></select>')+
       label("frequency",'<input id="sim-frequency" type="number" min="1" max="1000000" value="1000">')+
-      '</div><canvas id="sim-waveform" width="720" height="154"></canvas>'+hint("waveform")+'</section>'+
+      label("timebase",'<input id="sim-timebase" type="number" min="0.001" max="1000" step="0.001" value="0.3">')+
+      label("trigger",'<select id="sim-trigger"><option value="rising" data-release="rising"></option><option value="falling" data-release="falling"></option></select>')+
+      '</div><canvas id="sim-waveform" width="820" height="290"></canvas>'+
+      label("cursor",'<input id="sim-cursor" type="range" min="0" max="1000" value="500">')+
+      '<output id="sim-readout" aria-live="polite"></output><p id="sim-wave-note"></p></section>'+
+      '<div class="sim-table"><table><thead><tr><th data-release="net"></th><th id="sim-result-label" data-release="now"></th><th id="sim-high-title" data-release="high"></th></tr></thead><tbody id="sim-results"></tbody></table></div>'+
       '<p id="sim-note" role="status"></p>'+
       '<details id="local-ai"><summary data-release="ai"></summary>'+hint("aiHelp")+
       label("model",'<input id="ai-model" spellcheck="false" maxlength="80" placeholder="ollama list">')+
@@ -4729,7 +4872,8 @@ const ReleaseTools = (() => {
       label("aiOutput",'<textarea id="ai-result" rows="6" readonly></textarea>')+
       '<p id="ai-status" role="status"></p></details><div class="release-actions">'+button("sim-close","close")+'</div>';
     const translate=panel=>panel.querySelectorAll("[data-release]").forEach(el=>{el.textContent=t(el.dataset.release);});
-    let qrReady=false, checked=new Set(), last=null, selectedProject=null, aiRevision=0;
+    let qrReady=false, checked=new Set(), last=null, selectedProject=null, aiRevision=0, scopeOptions, traceCache;
+    const benchRef="@DC";
     const qrCanvas=$("qr-canvas");
     function makeQR() {
       try {
@@ -4759,39 +4903,99 @@ const ReleaseTools = (() => {
     $("qr-download").onclick=()=>{
       if(qrReady)qrCanvas.toBlob(blob=>{if(blob)window.circuitTransport.save(blob,"Evergreen26-Online-QR.png",lang());});
     };
+    const within=(id,min,max,def)=>{
+      const v=$(id).valueAsNumber;
+      return v>=min&&v<=max?v:def;
+    };
+    const fixed=v=>Number.isFinite(v)?(Math.abs(v)<.0005?0:v).toFixed(3):"—";
+    function branchPicker() {
+      const selected=$("sim-probe").value, menu=$("sim-branch"), previous=menu.value;
+      const candidates=new Map([...(last?.branches??[]),...(last?.branchesHigh??[])].map(b=>[b.ref,b]));
+      const ordered=[...candidates.values()].sort((a,b)=>Number(b.near.includes(selected))-Number(a.near.includes(selected))||a.ref.localeCompare(b.ref));
+      menu.replaceChildren(...ordered.map(b=>new Option((b.ref===benchRef?t("bench"):b.ref)+(b.near.includes(selected)?" ★":""),b.ref)));
+      if(candidates.get(previous)?.near.includes(selected))menu.value=previous;
+      menu.disabled=$("sim-measure").value!=="amps"||!ordered.length;
+    }
     function waveform() {
-      if(!last?.high)return;
-      const canvas=$("sim-waveform"), ctx=canvas.getContext("2d"), first=112, step=96;
-      const selected=$("sim-probe").value;
-      const low=last.low.find(r=>r.name===selected),high=last.high.find(r=>r.name===selected);
-      const parsed=$("sim-frequency").valueAsNumber, hz=parsed>=1&&parsed<=1e6?parsed:1000;
-      const ceiling=Math.max(last.inputHighVolts,low?.volts??0,high?.volts??0);
-      ctx.fillStyle="#f4f9f8";ctx.fillRect(0,0,canvas.width,canvas.height);
-      ctx.font="12px Segoe UI, sans-serif";
-      for(let i=0;i<=6;i++){
-        const x=first+i*step;ctx.strokeStyle="#ccdcd7";ctx.beginPath();ctx.moveTo(x,14);ctx.lineTo(x,122);ctx.stroke();
-        if(i%2===0){ctx.fillStyle="#2c4950";ctx.fillText((i*500/hz).toPrecision(3)+" ms",x-12,143);}
+      if(!last?.low.length)return;
+      const canvas=$("sim-waveform"), ctx=canvas.getContext("2d"), left=80, right=790, top=25, bottom=248;
+      const current=$("sim-measure").value==="amps", probe=$("sim-probe").value, branch=$("sim-branch").value;
+      const low=current?last.branches.find(r=>r.ref===branch)?.amps*1000:last.low.find(r=>r.name===probe)?.volts;
+      const high=last.high?(current?last.branchesHigh.find(r=>r.ref===branch)?.amps*1000:last.high.find(r=>r.name===probe)?.volts):low;
+      const unit=current?"mA":"V", selected=current?(branch===benchRef?t("bench"):branch):probe;
+      const hz=within("sim-frequency",1,1e6,1000), division=within("sim-timebase",.001,1000,.3);
+      const total=10*division, half=500/hz, rising=$("sim-trigger").value==="rising";
+      const signature=[hz,total,rising].join(":");
+      if(traceCache?.signature!==signature)traceCache={signature,data:CircuitSimulation.trace(project(),report(),Circuit,
+        {options:scopeOptions,input:last.input,duration:total/1000,hz,rising})};
+      const samples=traceCache.data?.map(({time,result})=>({ms:time*1000,value:current?
+        result.branches.find(r=>r.ref===branch)?.amps*1000:result.rows.find(r=>r.name===probe)?.volts}));
+      const measured=(samples?samples.map(p=>p.value):[low,high]).filter(Number.isFinite);
+      const min=Math.min(0,...measured), max=Math.max(0,...measured);
+      const padding=Math.max(.1,(max-min)*.12), floor=min-padding, ceiling=max+padding;
+      const y=v=>bottom-(v-floor)/(ceiling-floor)*(bottom-top), x=ms=>left+ms/total*(right-left);
+      const drawingLine=(x,y,a,b,color,width=1)=>{
+        ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.stroke();
+      };
+      ctx.fillStyle="#13252d";ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.font="13px Segoe UI, sans-serif";
+      ctx.fillStyle="#e1f6ee";ctx.fillText(selected||t("missing"),left,17);
+      for(let i=0;i<=10;i++){
+        const ms=i*division, a=x(ms);drawingLine(a,top,a,bottom,"#344d55");
+        if(i%2===0){ctx.fillStyle="#b9d7d0";ctx.fillText(Number(ms.toPrecision(4))+" ms",a-13,bottom+21);}
       }
-      const tracks=[[t("waveInput"),0,last.inputHighVolts],[t("waveProbe"),low?.volts,high?.volts]];
-      tracks.forEach(([label,lo,hi],row)=>{
-        const bottom=53+row*63, y=volts=>bottom-29*volts/ceiling;
-        ctx.fillStyle="#2c4950";ctx.fillText(label,14,bottom-8);
-        ctx.lineWidth=2.6;ctx.strokeStyle=row?"#165bb4":"#077961";ctx.beginPath();
-        for(let i=0;i<6;i++){
-          const val=i%2?hi:lo, prev=i%2?lo:hi, x=first+i*step;
-          if(!Number.isFinite(val)){ctx.fillText("?",x+42,bottom-9);continue;}
-          ctx.moveTo(x,i&&Number.isFinite(prev)?y(prev):y(val));ctx.lineTo(x,y(val));ctx.lineTo(x+step,y(val));
+      for(let i=0;i<=6;i++){
+        const value=floor+(ceiling-floor)*i/6, b=y(value);drawingLine(left,b,right,b,"#344d55");
+        ctx.fillStyle="#b9d7d0";ctx.fillText(fixed(value)+" "+unit,5,b+4);
+      }
+      drawingLine(left,y(0),right,y(0),"#68817d");
+      const transitions=last.high?Math.ceil(total/half):1;
+      const cursor=total*Number($("sim-cursor").value)/1000, cursorIndex=Math.floor(cursor/half);
+      const level=i=>!last.high||((i%2===0)!==rising)?low:high;
+      const nearest=samples?.reduce((best,p)=>Math.abs(p.ms-cursor)<Math.abs(best.ms-cursor)?p:best);
+      const cursorValue=samples?nearest?.value:level(cursorIndex);
+      $("sim-wave-note").textContent=t(samples?"rcWaveform":"waveform");
+      if(samples){
+        for(let i=1;i<samples.length;i++){
+          const from=samples[i-1],to=samples[i];
+          if(Number.isFinite(from.value)&&Number.isFinite(to.value))drawingLine(x(from.ms),y(from.value),x(to.ms),y(to.value),"#64eabf",2.5);
         }
-        ctx.stroke();
-      });
+      }else if(transitions>500&&measured.length===2){
+        ctx.fillStyle="#5ce4b27a";ctx.fillRect(left,y(Math.max(low,high)),right-left,Math.max(2,Math.abs(y(high)-y(low))));
+      }else if(transitions<=500){
+        let previous;
+        for(let i=0;i<transitions;i++){
+          const v=level(i), start=last.high?i*half:0, end=last.high?Math.min(total,(i+1)*half):total;
+          if(Number.isFinite(v)){
+            drawingLine(x(start),y(v),x(end),y(v),"#64eabf",2.5);
+            if(Number.isFinite(previous))drawingLine(x(start),y(previous),x(start),y(v),"#64eabf",2.5);
+          }
+          previous=v;
+        }
+      }
+      drawingLine(x(cursor),top,x(cursor),bottom,"#f2be69",1.4);
+      const pp=measured.length>=2?Math.max(...measured)-Math.min(...measured):NaN;
+      const stats=measured.length?"Min "+fixed(Math.min(...measured))+" · Max "+fixed(Math.max(...measured))+" · "+(current?"Ipp ":"Vpp ")+fixed(pp)+" "+unit:t("missing");
+      $("sim-readout").textContent=stats+"   |   "+t("readout")+" "+fixed(cursor)+" ms · "+fixed(cursorValue)+" "+unit;
     }
     function refresh() {
       const net=$("sim-input").value, entry=$("sim-volts").valueAsNumber;
       const volts=entry>=.1&&entry<=12?entry:3.3, options={vLogic:volts,rails:$("sim-rails").checked,closed:checked};
-      const evaluate=voltage=>CircuitSimulation.estimate(project(),report(),Circuit,{...options,sources:net?[{net,volts:voltage}]:[]});
+      const plus=$("sim-positive").value, minus=$("sim-negative").value, supply=$("sim-supply-volts").valueAsNumber;
+      const on=$("sim-supply-on").checked, valid=plus&&minus&&plus!==minus&&supply>=0&&supply<=30;
+      const bench=on&&valid?{net:plus,returnNet:minus,volts:supply,ref:benchRef}:null;
+      scopeOptions={...options,sources:bench?[bench]:[]};traceCache=null;
+      const evaluate=voltage=>CircuitSimulation.estimate(project(),report(),Circuit,{...options,
+        sources:[...(bench?[bench]:[]),...(net?[{net,volts:voltage}]:[])]});
       const low=evaluate(0), high=net?evaluate(volts):null;
       last={input:net||null,inputHighVolts:volts,assumeNamedPower:options.rails,closed:[...checked],
-        low:low.rows,high:high?.rows??null,unmodeledReferences:low.omitted??[]};
+        low:low.rows,high:high?.rows??null,branches:low.branches,branchesHigh:high?.branches??null,
+        unmodeledReferences:low.omitted??[]};
+      const supplyValue=result=>{
+        const match=result.branches.find(b=>b.ref===benchRef);
+        return match?.state==="known"?fixed(-match.amps*1000)+" mA":match?t(match.state):"—";
+      };
+      $("sim-supply-current").textContent=on?(valid?t("supplyCurrent")+" · "+supplyValue(low)+(high?" / "+supplyValue(high):""):t("supplySetup")):"";
       $("sim-result-label").textContent=t(net?"low":"now");$("sim-high-title").hidden=!high;
       const format=r=>r.state==="known"?r.volts.toFixed(3)+" V · "+r.logic:t(r.state);
       $("sim-results").replaceChildren(...low.rows.map((r,i)=>{
@@ -4800,22 +5004,35 @@ const ReleaseTools = (() => {
       }));
       $("sim-note").textContent=low.limit?t("limit"):!low.rows.length?t("empty"):
         [low.referenceKnown?"":t("noRef"),low.omitted.length?t("omitted")+" · "+low.omitted.join(", "):""].filter(Boolean).join(" ");
-      $("sim-wave").hidden=!high||!low.rows.length;
+      $("sim-wave").hidden=!low.rows.length;
       if(!$("sim-wave").hidden){
         const probe=$("sim-probe"), old=probe.value;
         probe.replaceChildren(...low.rows.map(r=>new Option(r.name,r.name)));
-        probe.value=low.rows.some(r=>r.name===old)?old:net;
+        probe.value=low.rows.some(r=>r.name===old)?old:net||low.rows[0].name;
+        branchPicker();
         waveform();
       }
       ++aiRevision;$("ai-result").value="";$("ai-status").textContent="";
     }
-    function openSim() {
+    function openSim(net="") {
       translate(sim);
       const doc=project(), input=$("sim-input"), previous=selectedProject===doc?input.value:"";
-      if(selectedProject!==doc){checked=new Set();selectedProject=doc;}
+      if(selectedProject!==doc){
+        checked=new Set();selectedProject=doc;$("sim-supply-on").checked=false;$("sim-measure").value="volts";
+        $("sim-probe").replaceChildren();
+      }
       const names=[...new Set(report().atNet.values())].sort();
       input.replaceChildren(new Option(t("none"),""),...names.map(n=>new Option(n,n)));
       if(names.includes(previous))input.value=previous;
+      for(const [id,defaultNet] of [["sim-positive",""],["sim-negative","GND"]]){
+        const menu=$(id), old=menu.value;
+        menu.replaceChildren(new Option(t("none"),""),...names.map(n=>new Option(n,n)));
+        menu.value=names.includes(old)?old:names.includes(defaultNet)?defaultNet:"";
+      }
+      if(names.includes(net)){
+        $("sim-probe").replaceChildren(new Option(net,net));$("sim-measure").value="volts";
+        if(!$("sim-positive").value&&net!=="GND")$("sim-positive").value=net;
+      }
       const switches=doc.Parts.filter(p=>CircuitSimulation.switchKinds.has(p.Kind));
       $("sim-switches").hidden=!switches.length;
       $("sim-switch-list").replaceChildren(...switches.map(p=>{
@@ -4826,9 +5043,16 @@ const ReleaseTools = (() => {
       }));
       $("ai-model").value=storage.get("circuit-desk.ollama-model")??"";
       sim.showModal();refresh();
+      if(net&&!$("sim-wave").hidden)requestAnimationFrame(()=>$("sim-wave").scrollIntoView({block:"nearest"}));
     }
-    for(const id of ["sim-input","sim-volts","sim-rails"])$(id).onchange=refresh;
-    $("sim-probe").onchange=$("sim-frequency").onchange=waveform;
+    for(const id of ["sim-input","sim-volts","sim-rails","sim-positive","sim-negative","sim-supply-volts","sim-supply-on"])$(id).onchange=refresh;
+    for(const id of ["sim-frequency","sim-timebase","sim-trigger","sim-branch"])$(id).onchange=waveform;
+    for(const id of ["sim-probe","sim-measure"])$(id).onchange=()=>{branchPicker();waveform();};
+    $("sim-cursor").oninput=waveform;
+    $("sim-waveform").onclick=e=>{
+      const rect=e.currentTarget.getBoundingClientRect(), pixel=(e.clientX-rect.left)*820/rect.width;
+      $("sim-cursor").value=Math.max(0,Math.min(1000,Math.round((pixel-80)*1000/710)));waveform();
+    };
     $("sim-close").onclick=()=>sim.close();
     const aiPrompt=()=>{
       const intro=lang()==="en"?"Explain these preliminary DC and digital estimates in English.":
@@ -4911,6 +5135,8 @@ const ReleaseTools = (() => {
     library:["부품 라이브러리","Symbol library"], search:["부품 검색","Find symbols"], schematic:["회로도 캔버스","Schematic canvas"],
     manageSymbols:["라이브러리 관리","Manage library"],
     simulate:["시뮬레이션","Simulate"], share:["온라인 QR","Online QR"],
+    scopeProbe:["파형 프로브","Scope probe"], netScope:["파형 보기","View waveform"],
+    scopeHint:["배선이나 네트 이름을 누르면 오실로스코프가 열립니다.","Click a wire or net name to open the oscilloscope."],
     wireView:["연속 배선 보기","Continuous wiring"], wireViewHint:["선을 클릭해 연결을 강조합니다. 연속 배선 보기를 끄면 원래 회로도를 편집할 수 있습니다.","Click a line to highlight the connection. Turn continuous wiring off to edit the original schematic."],
     espPinOne:["Ai-Thinker ESP32-S 모듈의 1번은 GND입니다. 모듈 윗면에서 안테나를 위로 두면 왼쪽 맨 위 패드입니다.","Ai-Thinker ESP32-S pin 1 is GND. Viewed from above with the antenna up, it is the uppermost pad on the left."],
     profiles:["부품 분야","Symbol category"], templates:["분야별 예제","Starter circuits"],
@@ -4965,7 +5191,7 @@ const ReleaseTools = (() => {
   let report = check(project), selection = null, tool = "select", kind = "resistor", turn = 0, start = null, hover = null, category = "all";
   let vertical = false, pendingLabel = null, notice = null, ready = false, underlay = null;
   let selectedNet="", spacePan=false, pinchSpan=0, labelHits=[];
-  let continuous=starterProject==="esp32-audio", wireDiagram=null, previousView=null;
+  let continuous=starterProject==="esp32-audio", wireDiagram=null, previousView=null, scopeProbe=false;
   const undo = [], redo = [], pointers = new Map();
   let view = {w:0,h:0,scale:18,x:0,y:0,dpr:1}, dragAt = null, gesture = false, down = null;
   const dirty = () => baseline !== copy(project);
@@ -4982,7 +5208,7 @@ const ReleaseTools = (() => {
       tool === "part" ? ["partHint",[symbolName(library.get(kind))]] :
       tool === "wire" ? [start ? "endHint" : "wireHint",[]] :
       [({select:"selectHint", hand:"panHint", label:"labelHint", junction:"junctionHint", move:"moveHint"})[tool],[]]);
-    $("status").textContent = continuous&&!notice?t("wireViewHint"):t(hint[0],...hint[1]);
+    $("status").textContent = scopeProbe&&!notice?t("scopeHint"):continuous&&!notice?t("wireViewHint"):t(hint[0],...hint[1]);
     $("coords").textContent = hover ? "X " + hover[0] + "   Y " + hover[1] : "";
   }
   function heading() {
@@ -5053,12 +5279,13 @@ const ReleaseTools = (() => {
     }));
   }
   function controls() {
-    sheet.style.cursor=gesture&&pointers.size?"grabbing":spacePan||tool==="hand"?"grab":tool==="select"?"default":"crosshair";
+    sheet.style.cursor=gesture&&pointers.size?"grabbing":spacePan||tool==="hand"?"grab":tool==="select"&&!scopeProbe?"default":"crosshair";
     all("[data-tool]").forEach(e => e.setAttribute("aria-pressed",e.dataset.tool === tool));
     all(".symbol").forEach(e => e.setAttribute("aria-pressed",tool === "part" && e.dataset.kind === kind));
     for (const [action,disabled] of Object.entries({undo:!undo.length, redo:!redo.length, delete:!chosen()}))
       document.querySelector('[data-action="'+action+'"]').disabled = disabled;
     document.querySelector('[data-action="wire-view"]').setAttribute("aria-pressed",continuous);
+    document.querySelector('[data-action="scope-probe"]').setAttribute("aria-pressed",scopeProbe);
   }
   function describeNet() {
     const net=report.nets.find(item=>item.name===selectedNet), area=$("net-description");
@@ -5066,6 +5293,7 @@ const ReleaseTools = (() => {
     area.title=net?.terms.map(term=>term.ref+"."+term.pin).join(", ")??"";
     $("net-trace").value=selectedNet;
     $("net-fit").hidden=!selectedNet;
+    $("net-scope").hidden=!selectedNet;
   }
   function renderNets() {
     const nets=[...new Set([...report.nets.map(n=>n.name),...report.atNet.values()])].sort();
@@ -5077,6 +5305,7 @@ const ReleaseTools = (() => {
   function render(preserve = false, resetBoard = false) {wireDiagram=null;heading(); controls(); renderInspector(preserve); renderNets(); status(); paint(); boardView.rebuild(resetBoard);}
   function setTool(next) {
     if(continuous&&next!=="select"&&next!=="hand")setContinuous(false);
+    scopeProbe=false;
     tool=next; start=null; notice=null; heading(); controls(); status(); paint();
   }
   function setContinuous(next) {
@@ -5138,15 +5367,17 @@ const ReleaseTools = (() => {
   function pointAction(at,pixel) {
     if(tool==="hand")return;
     if(continuous){
-      const line=getWireDiagram().lanes.find(lane=>at[1]>=lane.top&&at[1]<lane.top+lane.height&&at[0]>=-2&&at[0]<=130);
-      selectedNet=line?.name??"";renderNets();paint();return;
+      const line=getWireDiagram().lanes.find(lane=>at[1]>=lane.top&&at[1]<lane.top+lane.height&&at[0]>=-2&&at[0]<=138);
+      selectedNet=line?.name??"";renderNets();paint();
+      if(scopeProbe&&selectedNet)releaseTools.openSim(selectedNet);
+      return;
     }
     if (tool === "select") {
       selection = hit(at,pixel); notice = null;
       const item=chosen();
       selectedNet=selection?.list==="Wires"?(report.wireNames.get(item)??""):
         selection?.list==="Labels"||selection?.list==="Junctions"?(report.atNet.get(String(origin(item)))??""):"";
-      render(); return;
+      render();if(scopeProbe&&selectedNet)releaseTools.openSim(selectedNet);return;
     }
     if (tool === "part") {
       if (project.Parts.length >= 1000) return setNotice("partsLimit");
@@ -5256,7 +5487,11 @@ const ReleaseTools = (() => {
     new: () => {if (!fileOperation && clearAllowed()) replace(empty(),"");},
     open: () => {if (!fileOperation && clearAllowed()) $("file").click();}, save, scan: importScan, delete: remove, rotate: turnPart,
     board:()=>boardView.open(),
-    simulate:()=>releaseTools.openSim(), share:()=>releaseTools.openQR(),
+    simulate:()=>releaseTools.openSim(selectedNet), share:()=>releaseTools.openQR(),
+    "scope-probe":()=>{
+      const enable=!scopeProbe;setTool("select");scopeProbe=enable;controls();status();
+      sheet.focus({preventScroll:true});
+    },
     "wire-view":()=>setContinuous(!continuous),
     underlay: () => {if (underlay) {underlay.visible = !underlay.visible; heading(); paint();}},
     move: () => {if (selection?.list === "Parts") setTool("move"); else setNotice("pickPart");},
@@ -5281,7 +5516,7 @@ const ReleaseTools = (() => {
       $("starters").open=false;
       replace(CircuitProfiles.starter(starter,Circuit), "", true);
       if(starter!=="sample") {
-        category=starter==="esp32-audio"?"esp":starter; $("profile").value=category; renderLibrary();
+        category=starter==="esp32-audio"?"esp":starter.endsWith("-bench")?"basic":starter; $("profile").value=category; renderLibrary();
       }
       if(starter==="esp32-audio")setContinuous(true);
       const title=CircuitProfiles.starters.find(item=>item[0]===starter)[lang==="en"?2:1];
@@ -5297,7 +5532,7 @@ const ReleaseTools = (() => {
   $("net-fit").addEventListener("click",()=>{
     if(continuous){
       const lane=getWireDiagram().lanes.find(lane=>lane.name===selectedNet);
-      if(lane){fit({left:-3,top:lane.top-4,w:134,h:lane.height+8});paint();}
+      if(lane){fit({...getWireDiagram().bounds,top:lane.top-4,h:lane.height+8});paint();}
       sheet.focus({preventScroll:true});return;
     }
     const points=[...report.atNet].filter(([,n])=>n===selectedNet).map(([p])=>p.split(",").map(Number));
@@ -5362,7 +5597,7 @@ const ReleaseTools = (() => {
     const action = ({m:"move",r:"rotate",f:"fit",delete:"delete"})[key];
     if (mode) {e.preventDefault(); if (key === "w" && tool === "wire" && start) flip(); else setTool(mode);}
     else if (action) {e.preventDefault(); actions[action]();}
-    else if (key === "escape") {setPanel("");if (start) setTool("wire"); else if (tool !== "select") setTool("select"); else {selection=null; selectedNet=""; render();}}
+    else if (key === "escape") {setPanel("");if (start) setTool("wire"); else if (tool !== "select" || scopeProbe) setTool("select"); else {selection=null; selectedNet=""; render();}}
     else if (key === "tab" && tool === "wire" && start) {e.preventDefault(); flip();}
   });
   function resetPan(){spacePan=false;controls();}
@@ -5493,6 +5728,9 @@ const ReleaseTools = (() => {
       ctx.beginPath();ctx.arc(2.5,0,2.92,-.66,.66);ctx.stroke();
     } else if(p.Kind==="test-point"){
       line(-4,0,-1.08,0);circle(ctx,[0,0],1.08,false);circle(ctx,[0,0],.28,true);
+    } else if(p.Kind==="dc-supply"){
+      line(-4,0,-1.55,0);line(1.55,0,4,0);circle(ctx,[0,0],1.55,false);
+      line(-1,.1,-.35,.1);line(-.675,-.23,-.675,.43);line(.35,.1,1,.1);
     } else if (s.graphics) {
       for(const [shape,...a] of s.graphics){
         if(shape==="rect")ctx.strokeRect(a[0],a[1],a[2]-a[0],a[3]-a[1]);
@@ -5598,7 +5836,7 @@ const ReleaseTools = (() => {
     "+5V":"#ac2f27","+3V3":"#a64b18",GND:"#436276",RECORD:"#17634f",EN:"#354d87",BOOT:"#765718"
   };
   function draw(ctx,map,scale,interactive) {
-    if(continuous){WireView.paint(ctx,map,scale,getWireDiagram(),interactive?selectedNet:"");return;}
+    if(continuous){WireView.paint(ctx,map,scale,getWireDiagram(),interactive?selectedNet:"",drawPart,lang);return;}
     const signal="#087764", selectedColor="#1256c0", ink="#213b44", active=interactive?chosen():null;
     const focus=interactive?selectedNet:"";
     const color=(net,fallback=signal)=>focus&&net!==focus?"#b1bdbe":Object.hasOwn(colors,net)?colors[net]:fallback;
