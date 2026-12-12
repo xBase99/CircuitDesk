@@ -76,7 +76,7 @@ canvas:focus-visible { outline-offset: -2px; }
 .net-controls label, #net-description { display: flex; gap: 6px; align-items: center; padding: 4px 7px; min-width: 0; border: 1px solid var(--line); border-radius: 7px; background: #fff; font-size: .84rem; }
 .net-controls label { pointer-events: auto; }
 .net-controls select { width: clamp(120px, 17vw, 196px); padding: 3px 4px; }
-#net-fit { pointer-events: auto; padding: 3px 7px; min-height: 29px; font-size: .84rem; }
+#net-fit, #net-scope { pointer-events: auto; padding: 3px 7px; min-height: 29px; font-size: .84rem; }
 #net-description:empty { display: none; }
 #net-description { max-width: min(100%,400px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
 #underlay[aria-pressed="true"] { background: #e0f1ea; border-color: #87ae9f; }
@@ -99,16 +99,25 @@ footer { padding: 6px 14px; background: #edf4f1; border-top: 1px solid var(--lin
 #status { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 dialog { color: var(--ink); border: 1px solid var(--line); border-radius: 10px; width: min(370px, 92vw); }
 dialog::backdrop { background: #122e3060; }
-#share-dialog, #simulation-dialog { padding: 16px; max-height: 92dvh; }
-#share-dialog { width: min(470px, 94vw); }
-#simulation-dialog { width: min(840px, 96vw); }
-#share-dialog h2,#simulation-dialog h2 { font-size: 1.3rem; margin: 0 0 10px; }
-#share-dialog p,#simulation-dialog p { color: var(--muted); font-size: .89rem; margin: 8px 0; }
+#share-dialog, #simulation-dialog { inset: auto; margin: 0; padding: 0; overflow: hidden; background: white; box-shadow: 0 8px 26px #112a3440; }
+#share-dialog { position: fixed; width: min(340px, calc(100vw - 12px)); max-height: calc(100dvh - 10px); }
+#simulation-dialog { position: absolute; z-index: 3; width: min(440px, calc(100% - 12px)); max-height: calc(100% - 10px); }
+#share-dialog[open], #simulation-dialog[open] { display: flex; flex-direction: column; }
+.release-head { flex: none; display: flex; align-items: stretch; gap: 6px; background: #173835; color: white; }
+.release-head h2 { padding: 8px 10px; flex: 1; margin: 0; border-radius: 3px; font-size: .97rem; touch-action: none; user-select: none; cursor: grab; }
+.release-head h2:active { cursor: grabbing; }
+.release-head .release-close { align-self: center; min-width: 31px; min-height: 29px; margin: 3px 4px 3px 0; padding: 0; font-size: 1.25rem; line-height: 1; background: transparent; color: white; border-color: #82a49a; }
+.release-head .release-close:hover { background: #37625a; }
+.qr-body, .scope-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 8px 10px; }
+.qr-body p, .scope-body p { color: var(--muted); font-size: .8rem; margin: 4px 0; }
+#qr-status:empty, #sim-signal-status:empty, #sim-note:empty { display: none; }
 #qr-form { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 8px; }
 #qr-form input, #simulation-dialog select, #ai-result { width: 100%; }
-#qr-canvas:not([hidden]) { display: block; width: min(288px,100%); height: auto; image-rendering: pixelated; margin: 10px auto; }
+#qr-canvas:not([hidden]) { position: static; inset: auto; display: block; width: min(152px,35dvh,100%); height: auto; aspect-ratio: 1; image-rendering: pixelated; margin: 4px auto; }
 .release-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
-.sim-settings { display: grid; grid-template-columns: minmax(140px,2fr) minmax(105px,1fr) minmax(95px,1.1fr); gap: 10px; align-items: end; }
+.sim-settings { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; align-items: end; }
+.scope-body label, .qr-body label { font-size: .77rem; }
+.scope-body input:not([type="checkbox"]),.scope-body select,.qr-body input { padding: 4px 5px; }
 .sim-settings input[type="number"] { width: 100%; }
 .sim-settings .sim-inline,#sim-switch-list label { display: flex; align-items: center; gap: 4px; }
 #sim-switches { margin: 10px 0; border: 1px solid var(--line); border-radius: 6px; }
@@ -117,15 +126,22 @@ dialog::backdrop { background: #122e3060; }
 .sim-table table { margin: 0; width: 100%; }
 .sim-table th { position: sticky; top: 0; }
 .sim-table td { font-variant-numeric: tabular-nums; }
-#sim-wave { padding-top: 10px; }
-#sim-wave h3 { margin: 6px 0; font-size: 1rem; }
-#sim-waveform { display: block; width: 100%; height: auto; margin: 8px 0; border: 1px solid #34535a; border-radius: 7px; cursor: crosshair; }
+#sim-wave { padding-top: 6px; }
+.scope-readings { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+.scope-readings div { color: #c6dfd7; background: #143a35; padding: 4px 7px; border-radius: 6px; font-size: .76rem; }
+.scope-readings output { display: block; color: #ddfff0; font: 700 clamp(1.05rem,3.3vw,1.65rem)/1.15 ui-monospace, Consolas, monospace; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.scope-readings small { overflow-wrap: anywhere; }
+.scope-readings small:empty { display: none; }
+#sim-waveform { position: static; inset: auto; display: block; width: 100%; height: auto; margin: 6px 0; border: 1px solid #34535a; border-radius: 6px; cursor: crosshair; }
 #sim-cursor { width: 100%; accent-color: #96702a; }
 #sim-readout, #sim-supply-current { font-variant-numeric: tabular-nums; font-size: .9rem; color: #23434a; }
 #sim-bench { margin: 10px 0; border: 1px solid var(--line); border-radius: 6px; }
 #sim-bench #sim-supply-current { grid-column: span 2; }
-#local-ai { border: 1px solid var(--line); border-radius: 7px; padding: 8px; margin-top: 12px; }
-#local-ai summary { cursor: pointer; font-weight: 650; }
+#simulation-dialog details { margin: 5px 0; }
+#simulation-dialog summary { font-size: .8rem; font-weight: 650; padding: 4px 6px; }
+#simulation-dialog summary::before { content: "▸ "; }
+#simulation-dialog details[open] > summary::before { content: "▾ "; }
+#simulation-dialog details > .sim-settings { padding: 5px 0; }
 #ai-result { resize: vertical; font: inherit; }
 @media(max-width:570px){ .sim-settings { grid-template-columns: repeat(2,minmax(0,1fr)); } .sim-inline { grid-column: 1/-1; } }
 #manage-symbols { align-self: start; width: 100%; }
@@ -220,7 +236,7 @@ dialog::backdrop { background: #122e3060; }
   
   
 </head>
-<body data-starter-project="esp32-audio">
+<body>
   <header class="top">
     <div class="brand"><span class="logo" aria-hidden="true">⌁</span><div><strong>Circuit Desk</strong><small data-t="subtitle"></small></div></div>
     <div class="project-name" id="project-name"></div>
@@ -259,7 +275,7 @@ dialog::backdrop { background: #122e3060; }
         <summary data-t="templates"></summary>
         <div class="export-menu" id="starter-options"></div>
       </details>
-      <details id="exports">
+      <details id="export-menu">
         <summary data-t="export"></summary>
         <div class="export-menu">
           <button data-action="net" data-t="exportNet"></button>
@@ -288,6 +304,7 @@ dialog::backdrop { background: #122e3060; }
       </div>
       <button id="start-sample" class="starter" data-action="sample" data-t="openExample" hidden></button>
       <div class="zoom"><button id="underlay" data-action="underlay" data-t="scanOverlay" aria-pressed="true" hidden></button><button data-action="minus" data-label="zoomOut">−</button><button data-action="fit" data-t="fit"></button><button data-action="plus" data-label="zoomIn">+</button></div>
+      <dialog id="simulation-dialog" aria-labelledby="simulation-title"></dialog>
     </section>
     <aside id="inspector-panel" class="inspector" data-label="properties">
       <div class="panel-head"><h2 data-t="properties"></h2><p id="selection"></p></div>
@@ -306,7 +323,6 @@ dialog::backdrop { background: #122e3060; }
   <input id="file" type="file" accept=".cdesk,application/json" hidden>
   <dialog id="symbol-dialog" aria-labelledby="symbol-title"></dialog>
   <dialog id="share-dialog" aria-labelledby="share-title"></dialog>
-  <dialog id="simulation-dialog" aria-labelledby="simulation-title"></dialog>
   <dialog id="label-dialog">
     <form method="dialog" id="label-form"><h2 data-t="label"></h2><label><span data-t="netName"></span><input id="label-input" required maxlength="60" placeholder="LED_A"></label>
       <div class="dialog-actions"><button type="button" id="label-cancel" data-t="cancel"></button><button data-t="apply"></button></div>
@@ -4797,7 +4813,11 @@ const ReleaseTools = (() => {
     addressHelp:["게시된 주소를 입력하면 이 기기에서 QR을 만듭니다.","Enter the published address to generate a QR code on this device."],
     badUrl:["http:// 또는 https://로 시작하는 주소를 입력하세요.","Enter a URL beginning with http:// or https://."],
     generate:["QR 만들기","Generate QR"], download:["QR PNG 저장","Save QR PNG"], close:["닫기","Close"],
-    sim:["오실로스코프 · 회로 시뮬레이션","Oscilloscope and circuit simulation"],
+    options:["스코프 옵션","Scope options"], advanced:["입력·전원 설정","Input and power settings"],
+    results:["네트별 전압 결과","Voltage results by net"], sourceTrace:["입력 파형 표시","Show input trace"],
+    noInput:["입력이 꺼져 있습니다. 파형을 보려면 시험 입력을 선택하세요.","Choose a test input to generate a waveform."],
+    noModel:["이 관측점의 값은 현재 부품 모델로 계산할 수 없습니다.","The current component models cannot calculate this probe."],
+    invalidProbe:["관측값 계산 범위 초과","Probe exceeds calculation limits"], move:["제목을 드래그하거나 방향키로 이동","Drag the title or use the arrow keys to move"],
     input:["시험할 입력 네트","Input net"], none:["연결 안 함","Disconnected"], logic:["HIGH 입력 전압 (V)","HIGH input (V)"],
     probe:["파형을 볼 네트","Waveform probe"], frequency:["시험 주파수 (Hz)","Test frequency (Hz)"],
     waveform:["LOW/HIGH 정상 상태 파형입니다. 가지 전류의 + 방향은 1번 핀에서 연결된 반대쪽 단자입니다.",
@@ -4836,17 +4856,34 @@ const ReleaseTools = (() => {
   function attach({lang,storage,project,report}) {
     const $=id=>document.getElementById(id), t=k=>strings[k][lang()==="en"?1:0];
     const qr=$("share-dialog"), sim=$("simulation-dialog");
-    const title=(id,k)=>'<h2 id="'+id+'" data-release="'+k+'"></h2>';
     const label=(k,markup)=>'<label><span data-release="'+k+'"></span>'+markup+'</label>';
     const button=(id,k)=>'<button type="button" id="'+id+'" data-release="'+k+'"></button>';
     const hint=k=>'<p data-release="'+k+'"></p>';
-    qr.innerHTML=title("share-title","share")+hint("addressHelp")+
+    const head=(id,k,close)=>'<header class="release-head"><h2 id="'+id+'" data-release="'+k+'" tabindex="0" data-drag></h2>'+
+      '<button type="button" class="release-close" id="'+close+'">×</button></header>';
+    qr.innerHTML=head("share-title","share","qr-close")+'<div class="qr-body">'+hint("addressHelp")+
       '<form id="qr-form">'+label("url",'<input id="qr-url" type="url" maxlength="1200" required autocomplete="url">')+
       '<button data-release="generate"></button></form><p id="qr-status" role="status"></p>'+
       '<canvas id="qr-canvas" width="288" height="288" hidden></canvas>'+
-      '<div class="release-actions">'+button("qr-download","download")+button("qr-close","close")+'</div>';
-    sim.innerHTML=title("simulation-title","sim")+hint("help")+'<div class="sim-settings">'+
-      label("input",'<select id="sim-input"></select>')+
+      '<div class="release-actions">'+button("qr-download","download")+'</div></div>';
+    sim.innerHTML=head("simulation-title","scope","sim-close")+'<div class="scope-body"><div class="sim-settings scope-quick">'+
+      label("probe",'<select id="sim-probe"></select>')+label("input",'<select id="sim-input"></select>')+'</div>'+
+      '<section id="sim-wave" hidden>'+
+      '<div class="scope-readings"><div><span data-release="volts"></span><output id="sim-big-v">—</output></div>'+
+      '<div><span data-release="amps"></span><output id="sim-big-a">—</output><small id="sim-amp-branch"></small></div></div>'+
+      '<p id="sim-signal-status" role="status"></p>'+
+      '<canvas id="sim-waveform" width="820" height="330"></canvas>'+
+      label("cursor",'<input id="sim-cursor" type="range" min="0" max="1000" value="500">')+
+      '<output id="sim-readout" aria-live="polite"></output>'+
+      '<details id="sim-options"><summary data-release="options"></summary><div class="sim-settings">'+
+      label("measure",'<select id="sim-measure"><option value="volts" data-release="volts"></option><option value="amps" data-release="amps"></option></select>')+
+      label("branch",'<select id="sim-branch"></select>')+
+      label("frequency",'<input id="sim-frequency" type="number" min="1" max="1000000" value="1000">')+
+      label("timebase",'<input id="sim-timebase" type="number" min="0.001" max="1000" step="0.001" value="0.3">')+
+      label("trigger",'<select id="sim-trigger"><option value="rising" data-release="rising"></option><option value="falling" data-release="falling"></option></select>')+
+      '<label class="sim-inline"><input type="checkbox" id="sim-show-input" checked><span data-release="sourceTrace"></span></label>'+
+      '</div><p id="sim-wave-note"></p></details></section>'+
+      '<details id="sim-power"><summary data-release="advanced"></summary>'+hint("help")+'<div class="sim-settings">'+
       label("logic",'<input type="number" min="0.1" max="12" step="0.1" id="sim-volts" value="3.3">')+
       '<label class="sim-inline"><input type="checkbox" id="sim-rails" checked><span data-release="rail"></span></label></div>'+
       '<fieldset id="sim-switches"><legend data-release="switch"></legend><div id="sim-switch-list"></div></fieldset>'+
@@ -4854,25 +4891,57 @@ const ReleaseTools = (() => {
       label("positive",'<select id="sim-positive"></select>')+label("negative",'<select id="sim-negative"></select>')+
       label("voltage",'<input id="sim-supply-volts" type="number" min="0" max="30" step="0.01" value="5">')+
       '<label class="sim-inline"><input type="checkbox" id="sim-supply-on"><span data-release="enable"></span></label>'+
-      '<output id="sim-supply-current" aria-live="polite"></output></div></fieldset>'+
-      '<section id="sim-wave" hidden><h3 data-release="scope"></h3><div class="sim-settings">'+label("probe",'<select id="sim-probe"></select>')+
-      label("measure",'<select id="sim-measure"><option value="volts" data-release="volts"></option><option value="amps" data-release="amps"></option></select>')+
-      label("branch",'<select id="sim-branch" disabled></select>')+
-      label("frequency",'<input id="sim-frequency" type="number" min="1" max="1000000" value="1000">')+
-      label("timebase",'<input id="sim-timebase" type="number" min="0.001" max="1000" step="0.001" value="0.3">')+
-      label("trigger",'<select id="sim-trigger"><option value="rising" data-release="rising"></option><option value="falling" data-release="falling"></option></select>')+
-      '</div><canvas id="sim-waveform" width="820" height="290"></canvas>'+
-      label("cursor",'<input id="sim-cursor" type="range" min="0" max="1000" value="500">')+
-      '<output id="sim-readout" aria-live="polite"></output><p id="sim-wave-note"></p></section>'+
-      '<div class="sim-table"><table><thead><tr><th data-release="net"></th><th id="sim-result-label" data-release="now"></th><th id="sim-high-title" data-release="high"></th></tr></thead><tbody id="sim-results"></tbody></table></div>'+
+      '<output id="sim-supply-current" aria-live="polite"></output></div></fieldset></details>'+
+      '<details id="sim-result-details"><summary data-release="results"></summary><div class="sim-table"><table><thead><tr><th data-release="net"></th><th id="sim-result-label" data-release="now"></th><th id="sim-high-title" data-release="high"></th></tr></thead><tbody id="sim-results"></tbody></table></div></details>'+
       '<p id="sim-note" role="status"></p>'+
       '<details id="local-ai"><summary data-release="ai"></summary>'+hint("aiHelp")+
       label("model",'<input id="ai-model" spellcheck="false" maxlength="80" placeholder="ollama list">')+
       '<div class="release-actions">'+button("ai-run","explain")+button("ai-prompt","prompt")+'</div>'+
       label("aiOutput",'<textarea id="ai-result" rows="6" readonly></textarea>')+
-      '<p id="ai-status" role="status"></p></details><div class="release-actions">'+button("sim-close","close")+'</div>';
-    const translate=panel=>panel.querySelectorAll("[data-release]").forEach(el=>{el.textContent=t(el.dataset.release);});
-    let qrReady=false, checked=new Set(), last=null, selectedProject=null, aiRevision=0, scopeOptions, traceCache;
+      '<p id="ai-status" role="status"></p></details></div>';
+    const translate=panel=>{
+      panel.querySelectorAll("[data-release]").forEach(el=>{el.textContent=t(el.dataset.release);});
+      panel.querySelector(".release-close").setAttribute("aria-label",t("close"));
+      panel.querySelector("[data-drag]").title=t("move");
+    };
+    function movable(panel,bounds,home) {
+      const handle=panel.querySelector("[data-drag]");
+      let gesture=null, position=null;
+      const place=(x,y)=>{
+        const {width,height}=bounds(), margin=5;
+        const limit=(v,extent,size)=>Math.max(margin,Math.min(v,extent-size-margin));
+        panel.style.left=limit(x,width,panel.offsetWidth)+"px";
+        panel.style.top=limit(y,height,panel.offsetHeight)+"px";
+      };
+      const locate=()=>{if(panel.open)place(...(position??home(bounds(),panel)));};
+      handle.addEventListener("pointerdown",event=>{
+        if(event.button!==0)return;
+        gesture=[event.pointerId,event.clientX-panel.offsetLeft,event.clientY-panel.offsetTop];
+        handle.setPointerCapture(event.pointerId);
+      });
+      handle.addEventListener("pointermove",event=>{
+        if(event.pointerId!==gesture?.[0])return;
+        place(event.clientX-gesture[1],event.clientY-gesture[2]);
+        position=[panel.offsetLeft,panel.offsetTop];
+      });
+      handle.addEventListener("lostpointercapture",()=>{gesture=null;});
+      handle.addEventListener("keydown",event=>{
+        const step=event.shiftKey?30:10, delta={ArrowLeft:[-step,0],ArrowRight:[step,0],ArrowUp:[0,-step],ArrowDown:[0,step]}[event.key];
+        if(!delta)return;
+        event.preventDefault();place(panel.offsetLeft+delta[0],panel.offsetTop+delta[1]);
+        position=[panel.offsetLeft,panel.offsetTop];
+      });
+      new ResizeObserver(locate).observe(panel);
+      return locate;
+    }
+    const workspace=$("drawing");
+    const locateScope=movable(sim,()=>({width:workspace.clientWidth,height:workspace.clientHeight}),
+      ({width},panel)=>[width-panel.offsetWidth-10,48]);
+    const locateQR=movable(qr,()=>({width:innerWidth,height:innerHeight}),
+      ({width,height},panel)=>[(width-panel.offsetWidth)/2,(height-panel.offsetHeight)/2]);
+    new ResizeObserver(locateScope).observe(workspace);
+    window.addEventListener("resize",locateQR);
+    let qrReady=false, checked=new Set(), last=null, selectedProject=null, currentReport=null, aiRevision=0, scopeOptions, traceCache;
     const benchRef="@DC";
     const qrCanvas=$("qr-canvas");
     function makeQR() {
@@ -4895,7 +4964,9 @@ const ReleaseTools = (() => {
       translate(qr);qrReady=false;qrCanvas.hidden=true;$("qr-download").disabled=true;$("qr-status").textContent="";
       const live=location.protocol==="https:"?location.origin+location.pathname:"";
       $("qr-url").value=storage.get("circuit-desk.public-url")||live;
-      qr.showModal();if($("qr-url").value)makeQR();
+      if(!qr.open)qr.showModal();
+      if($("qr-url").value)makeQR();
+      locateQR();
     }
     $("qr-form").onsubmit=e=>{e.preventDefault();makeQR();};
     $("qr-url").oninput=()=>{qrReady=false;qrCanvas.hidden=true;$("qr-download").disabled=true;};
@@ -4914,11 +4985,12 @@ const ReleaseTools = (() => {
       const ordered=[...candidates.values()].sort((a,b)=>Number(b.near.includes(selected))-Number(a.near.includes(selected))||a.ref.localeCompare(b.ref));
       menu.replaceChildren(...ordered.map(b=>new Option((b.ref===benchRef?t("bench"):b.ref)+(b.near.includes(selected)?" ★":""),b.ref)));
       if(candidates.get(previous)?.near.includes(selected))menu.value=previous;
-      menu.disabled=$("sim-measure").value!=="amps"||!ordered.length;
+      menu.disabled=!ordered.length;
     }
     function waveform() {
       if(!last?.low.length)return;
-      const canvas=$("sim-waveform"), ctx=canvas.getContext("2d"), left=80, right=790, top=25, bottom=248;
+      const showInput=Boolean(last.input&&$("sim-show-input").checked);
+      const canvas=$("sim-waveform"), ctx=canvas.getContext("2d"), left=83, right=785, top=showInput?95:32, bottom=288;
       const current=$("sim-measure").value==="amps", probe=$("sim-probe").value, branch=$("sim-branch").value;
       const low=current?last.branches.find(r=>r.ref===branch)?.amps*1000:last.low.find(r=>r.name===probe)?.volts;
       const high=last.high?(current?last.branchesHigh.find(r=>r.ref===branch)?.amps*1000:last.high.find(r=>r.name===probe)?.volts):low;
@@ -4928,7 +5000,8 @@ const ReleaseTools = (() => {
       const signature=[hz,total,rising].join(":");
       if(traceCache?.signature!==signature)traceCache={signature,data:CircuitSimulation.trace(project(),report(),Circuit,
         {options:scopeOptions,input:last.input,duration:total/1000,hz,rising})};
-      const samples=traceCache.data?.map(({time,result})=>({ms:time*1000,value:current?
+      const sampled=traceCache.data;
+      const samples=sampled?.map(({time,result})=>({ms:time*1000,value:current?
         result.branches.find(r=>r.ref===branch)?.amps*1000:result.rows.find(r=>r.name===probe)?.volts}));
       const measured=(samples?samples.map(p=>p.value):[low,high]).filter(Number.isFinite);
       const min=Math.min(0,...measured), max=Math.max(0,...measured);
@@ -4938,11 +5011,11 @@ const ReleaseTools = (() => {
         ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(a,b);ctx.stroke();
       };
       ctx.fillStyle="#13252d";ctx.fillRect(0,0,canvas.width,canvas.height);
-      ctx.font="13px Segoe UI, sans-serif";
-      ctx.fillStyle="#e1f6ee";ctx.fillText(selected||t("missing"),left,17);
+      ctx.font="18px Segoe UI, Malgun Gothic, sans-serif";
+      ctx.fillStyle="#e1f6ee";ctx.fillText(t("waveProbe")+" · "+(selected||t("missing")),left,top-10,right-left);
       for(let i=0;i<=10;i++){
         const ms=i*division, a=x(ms);drawingLine(a,top,a,bottom,"#344d55");
-        if(i%2===0){ctx.fillStyle="#b9d7d0";ctx.fillText(Number(ms.toPrecision(4))+" ms",a-13,bottom+21);}
+        if(i%2===0){ctx.fillStyle="#b9d7d0";ctx.fillText(Number(ms.toPrecision(4))+" ms",a-14,bottom+23);}
       }
       for(let i=0;i<=6;i++){
         const value=floor+(ceiling-floor)*i/6, b=y(value);drawingLine(left,b,right,b,"#344d55");
@@ -4951,9 +5024,22 @@ const ReleaseTools = (() => {
       drawingLine(left,y(0),right,y(0),"#68817d");
       const transitions=last.high?Math.ceil(total/half):1;
       const cursor=total*Number($("sim-cursor").value)/1000, cursorIndex=Math.floor(cursor/half);
-      const level=i=>!last.high||((i%2===0)!==rising)?low:high;
+      const highAt=i=>Boolean(last.high&&((i%2===0)===rising));
+      const level=i=>highAt(i)?high:low;
       const nearest=samples?.reduce((best,p)=>Math.abs(p.ms-cursor)<Math.abs(best.ms-cursor)?p:best);
       const cursorValue=samples?nearest?.value:level(cursorIndex);
+      if(showInput){
+        const highY=34, lowY=60;
+        ctx.fillStyle="#83caf4";ctx.fillText(t("waveInput")+" · "+last.input,left,21,right-left);
+        ctx.fillText(fixed(last.inputHighVolts)+" V",4,highY+5);ctx.fillText("0 V",4,lowY+5);
+        drawingLine(left,highY,right,highY,"#344d55");drawingLine(left,lowY,right,lowY,"#344d55");
+        if(transitions>500){ctx.fillStyle="#83caf47a";ctx.fillRect(left,highY,right-left,lowY-highY);}
+        else for(let i=0;i<transitions;i++){
+          const targetY=highAt(i)?highY:lowY, a=x(i*half);
+          drawingLine(a,targetY,x(Math.min(total,(i+1)*half)),targetY,"#83caf4",2.5);
+          if(i)drawingLine(a,targetY,a,highAt(i-1)?highY:lowY,"#83caf4",2.5);
+        }
+      }
       $("sim-wave-note").textContent=t(samples?"rcWaveform":"waveform");
       if(samples){
         for(let i=1;i<samples.length;i++){
@@ -4973,10 +5059,22 @@ const ReleaseTools = (() => {
           previous=v;
         }
       }
-      drawingLine(x(cursor),top,x(cursor),bottom,"#f2be69",1.4);
+      drawingLine(x(cursor),showInput?30:top,x(cursor),bottom,"#f2be69",1.4);
       const pp=measured.length>=2?Math.max(...measured)-Math.min(...measured):NaN;
       const stats=measured.length?"Min "+fixed(Math.min(...measured))+" · Max "+fixed(Math.max(...measured))+" · "+(current?"Ipp ":"Vpp ")+fixed(pp)+" "+unit:t("missing");
       $("sim-readout").textContent=stats+"   |   "+t("readout")+" "+fixed(cursor)+" ms · "+fixed(cursorValue)+" "+unit;
+      const measuredAt=sampled&&nearest?sampled[samples.indexOf(nearest)].result:null;
+      const settled=highAt(cursorIndex), voltage=measuredAt?measuredAt.rows.find(r=>r.name===probe):
+        (settled?last.high:last.low).find(r=>r.name===probe);
+      const amp=measuredAt?measuredAt.branches.find(r=>r.ref===branch):(settled?last.branchesHigh:last.branches).find(r=>r.ref===branch);
+      const shownBranch=amp&&(current||amp.near.includes(probe));
+      $("sim-big-v").textContent=fixed(voltage?.volts)+" V";
+      $("sim-big-a").textContent=fixed(shownBranch?amp.amps*1000:NaN)+" mA";
+      $("sim-amp-branch").textContent=shownBranch?(amp.ref===benchRef?t("bench"):amp.ref):"";
+      const traceState=(current?amp:voltage)?.state;
+      $("sim-signal-status").textContent=!measured.length?
+        [traceState&&traceState!=="known"?t(traceState):t("noModel"),!last.input?t("noInput"):""].filter(Boolean).join(" "):
+        last.input?"":t("noInput");
     }
     function refresh() {
       const net=$("sim-input").value, entry=$("sim-volts").valueAsNumber;
@@ -5021,7 +5119,8 @@ const ReleaseTools = (() => {
         checked=new Set();selectedProject=doc;$("sim-supply-on").checked=false;$("sim-measure").value="volts";
         $("sim-probe").replaceChildren();
       }
-      const names=[...new Set(report().atNet.values())].sort();
+      currentReport=report();
+      const names=[...new Set(currentReport.atNet.values())].sort();
       input.replaceChildren(new Option(t("none"),""),...names.map(n=>new Option(n,n)));
       if(names.includes(previous))input.value=previous;
       for(const [id,defaultNet] of [["sim-positive",""],["sim-negative","GND"]]){
@@ -5041,19 +5140,19 @@ const ReleaseTools = (() => {
         box.onchange=()=>{if(box.checked)checked.add(p.Ref);else checked.delete(p.Ref);refresh();};
         label.append(box,document.createTextNode(p.Ref+" · "+p.Value));label.title=t("on");return label;
       }));
-      $("ai-model").value=storage.get("circuit-desk.ollama-model")??"";
-      sim.showModal();refresh();
-      if(net&&!$("sim-wave").hidden)requestAnimationFrame(()=>$("sim-wave").scrollIntoView({block:"nearest"}));
+      if(!sim.open){$("ai-model").value=storage.get("circuit-desk.ollama-model")??"";sim.show();}
+      refresh();locateScope();
     }
     for(const id of ["sim-input","sim-volts","sim-rails","sim-positive","sim-negative","sim-supply-volts","sim-supply-on"])$(id).onchange=refresh;
-    for(const id of ["sim-frequency","sim-timebase","sim-trigger","sim-branch"])$(id).onchange=waveform;
+    for(const id of ["sim-frequency","sim-timebase","sim-trigger","sim-branch","sim-show-input"])$(id).onchange=waveform;
     for(const id of ["sim-probe","sim-measure"])$(id).onchange=()=>{branchPicker();waveform();};
     $("sim-cursor").oninput=waveform;
     $("sim-waveform").onclick=e=>{
       const rect=e.currentTarget.getBoundingClientRect(), pixel=(e.clientX-rect.left)*820/rect.width;
-      $("sim-cursor").value=Math.max(0,Math.min(1000,Math.round((pixel-80)*1000/710)));waveform();
+      $("sim-cursor").value=Math.max(0,Math.min(1000,Math.round((pixel-83)*1000/702)));waveform();
     };
     $("sim-close").onclick=()=>sim.close();
+    sim.addEventListener("keydown",event=>{if(event.key==="Escape"){event.preventDefault();sim.close();}});
     const aiPrompt=()=>{
       const intro=lang()==="en"?"Explain these preliminary DC and digital estimates in English.":
         "다음 회로의 DC 및 디지털 계산 결과를 한국어로 설명하세요.";
@@ -5080,7 +5179,8 @@ const ReleaseTools = (() => {
       }catch{if(aiRevision===revision)$("ai-status").textContent=t("noAi");}
       finally{$("ai-run").disabled=false;}
     };
-    return {openQR,openSim};
+    return {openQR,openSim,sync:()=>{if(sim.open&&currentReport!==report())openSim();},
+      relabel:()=>{if(sim.open)openSim();}};
   }
   return {attach};
 })();
@@ -5233,7 +5333,7 @@ const ReleaseTools = (() => {
     $("starter-options").replaceChildren(...CircuitProfiles.starters.map(item=>{
       const b=document.createElement("button"); b.dataset.starter=item[0]; b.textContent=item[locale]; return b;
     }));
-    renderLibrary(); renderInspector(true); renderNets(); heading(); status(); boardView.translate();
+    renderLibrary();renderInspector(true);renderNets();heading();status();boardView.translate();releaseTools.relabel();
   }
   function renderLibrary() {
     const query = $("search").value.trim().toLowerCase(), items = [];
@@ -5302,7 +5402,10 @@ const ReleaseTools = (() => {
     $("net-trace").disabled=!nets.length;
     describeNet();
   }
-  function render(preserve = false, resetBoard = false) {wireDiagram=null;heading(); controls(); renderInspector(preserve); renderNets(); status(); paint(); boardView.rebuild(resetBoard);}
+  function render(preserve = false, resetBoard = false) {
+    wireDiagram=null;heading();controls();renderInspector(preserve);renderNets();status();paint();
+    boardView.rebuild(resetBoard);releaseTools.sync();
+  }
   function setTool(next) {
     if(continuous&&next!=="select"&&next!=="hand")setContinuous(false);
     scopeProbe=false;
@@ -5454,7 +5557,7 @@ const ReleaseTools = (() => {
     finally {fileOperation = false;}
   }
   async function exportFile(format) {
-    $("exports").open = false;
+    $("export-menu").open = false;
     if (fileOperation) return;
     fileOperation = true;
     try {
@@ -5574,7 +5677,7 @@ const ReleaseTools = (() => {
     sheet.focus({preventScroll:true});
   });
   document.addEventListener("keydown",e => {
-    if ($("label-dialog").open || $("symbol-dialog").open || $("share-dialog").open || $("simulation-dialog").open ||
+    if ($("label-dialog").open || $("symbol-dialog").open || $("share-dialog").open || e.target.closest?.("#simulation-dialog") ||
         e.target.matches("input, textarea, select, [contenteditable]")) return;
     const key = e.key.toLowerCase();
     if(boardView.isOpen()&&!e.ctrlKey&&!e.metaKey)return;
