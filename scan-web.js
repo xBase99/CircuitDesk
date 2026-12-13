@@ -10,8 +10,8 @@ const ScanWeb = (() => {
   async function raster(file,language) {
     if (file.size>100_000_000) throw Error("scanTooLarge");
     if (/\.pdf$/i.test(file.name) || file.type==="application/pdf") {
-      const pdfjs=await import("./pdfjs/pdf.mjs");
-      pdfjs.GlobalWorkerOptions.workerSrc=new URL("./pdfjs/pdf.worker.mjs",document.baseURI).href;
+      const pdfjs=window.circuitPdf?await window.circuitPdf.load():await import("./pdfjs/pdf.mjs");
+      pdfjs.GlobalWorkerOptions.workerSrc=window.circuitPdf?.workerSrc??new URL("./pdfjs/pdf.worker.mjs",document.baseURI).href;
       const task=pdfjs.getDocument({data:await file.arrayBuffer(),useWasm:false,isEvalSupported:false,stopAtErrors:true});
       try {
         const pdf=await task.promise;
