@@ -1481,6 +1481,7 @@ const Circuit = (() => {
   const netName = s => typeof s === "string" && /^\S{1,60}$/u.test(s) && !/[\u0000-\u001F\u007F-\u009F]/.test(s);
   const refName = s => typeof s === "string" && /^#?[a-z][a-z0-9_]{0,31}$/i.test(s);
   const validText = (s,n) => typeof s === "string" && s.length <= n && !/[\u0000-\u001f\u007f-\u009f]/.test(s);
+  const coord=x=>Number.isInteger(x)&&Math.abs(x)<=20000;
   function parse(text) {
     const raw = JSON.parse(text);
     const bad = () => { throw new Error("invalidFile"); };
@@ -1496,7 +1497,6 @@ const Circuit = (() => {
         embedded.set(definition.key,definition);
       }
     }
-    const coord = x => Number.isInteger(x) && Math.abs(x) <= 20000;
     const point = o => o && coord(o.X) && coord(o.Y);
     if (raw.Parts.length > 1000 || raw.Wires.length > 4000 || raw.Labels.length + raw.Junctions.length > 2000) bad();
     for (const part of raw.Parts) {
@@ -1550,6 +1550,38 @@ const Circuit = (() => {
       })) continue;
       p.Wires.push({X1:from[0],Y1:from[1],X2:to[0],Y2:to[1]});
     }
+  }
+  function editWire(doc,index,coordinate,turn=false,before=check(doc)) {
+    const wire=doc.Wires[index];
+    if(!wire)return {error:"moveObject"};
+    const [a,b]=ends(wire), vertical=a[0]===b[0], axis=vertical?0:1;
+    if(!turn&&a[axis]===coordinate)return {unchanged:true};
+    const originalIsland=before.islandAt.get(String(a)), name=before.wireNames.get(wire);
+    const otherWires=doc.Wires.filter((_,i)=>i!==index);
+    const endpoints=new Set([...doc.Labels,...doc.Junctions].map(mark=>String(origin(mark))));
+    for(const part of doc.Parts)for(const pin of library.get(part.Kind).pins)endpoints.add(String(pinAt(part,pin)));
+    const attached=point=>endpoints.has(String(point))||otherWires.some(existing=>onWire(point,existing));
+    const anchors=[...before.islandAt.entries()].filter(([,island])=>island===originalIsland)
+      .map(([key])=>key.split(",").map(Number))
+      .filter(point=>onWire(point,wire)&&(!equal(point,a)&&!equal(point,b)||attached(point)));
+    if(turn&&anchors.length)return {error:"rotateConnectedWire"};
+    const projectAt=point=>axis===0?[coordinate,point[1]]:[point[0],coordinate];
+    const first=turn?a:projectAt(a), last=turn?[a[0]-(b[1]-a[1]),a[1]+b[0]-a[0]]:projectAt(b);
+    if(![...first,...last].every(coord))return {error:"wireBounds"};
+    const candidate={...doc,Wires:otherWires};
+    route(candidate,first,last,false);
+    const selected=candidate.Wires.findIndex(w=>{
+      const [u,v]=ends(w);
+      return equal(u,first)&&equal(v,last)||equal(u,last)&&equal(v,first);
+    });
+    for(const point of anchors)route(candidate,point,projectAt(point),false);
+    if(candidate.Wires.length>4000)return {error:"wiresLimit"};
+    const after=check(candidate), moved=after.islandAt.get(String(first));
+    for(const [key,island] of before.islandAt){
+      if(island===originalIsland||after.islandAt.get(key)!==moved)continue;
+      if(!name||before.atNet.get(key)!==name)return {error:"wireMoveConflict"};
+    }
+    return {wires:candidate.Wires,selected};
   }
   function check(p) {
     const anchors = new Map(), rows = new Map(), cols = new Map(), issues = [], nets = [], dots = [], open = [], assigned = new Map();
@@ -1682,7 +1714,7 @@ const Circuit = (() => {
     p.Labels.push({X:4,Y:-6,Name:"LED_A"});
     return p;
   }
-  return {symbols,library,definitions,registerSymbol,syncSymbols,empty,parse,newPart,example,check,real,netlist,bom,rotate,origin,ends,pinAt,equal,onWire,netName,refName,validText,route};
+  return {symbols,library,definitions,registerSymbol,syncSymbols,empty,parse,newPart,example,check,real,netlist,bom,rotate,origin,ends,pinAt,equal,onWire,netName,refName,validText,route,editWire};
 })();
 if (typeof module === "object") module.exports = Circuit;
 
@@ -5713,7 +5745,7 @@ const ReleaseTools = (() => {
     cableBlocked:["배선 경로가 기존 단자 또는 배선 끝과 겹칩니다. 위치를 조정하거나 수동으로 연결하세요.","The path touches a terminal or wire end. Reposition the headers or wire them manually."],
     cableConflict:["연결하면 서로 다른 네트 이름이 합쳐집니다.","These connections would merge different named nets."],
     cableDone:["커넥터 결선을 추가했습니다.","Connector wires added."],
-    moveObject:["이동할 부품이나 기판 구역을 선택하세요.","Select a part or a board area to move."],
+    moveObject:["이동할 부품, 배선 또는 기판 구역을 선택하세요.","Select a part, wire or board area to move."],
     pan:["화면 이동","Pan"], panHint:["드래그해 회로도 화면을 움직이세요. Ctrl+휠로 확대·축소합니다.","Drag to pan the sheet. Ctrl+wheel zooms."],
     netTrace:["연결 강조","Highlight net"], allSignals:["모든 연결","All nets"], netPins:["{0} · {1}개 핀","{0} · {1} pins"], netFit:["연결 보기","Fit net"],
     pcbOpen:["3D PCB","3D PCB"], pcbDemo:["3D 예제","3D example"], pcbPng:["PNG 저장","Save PNG"], pcbClose:["회로도로 돌아가기","Back to schematic"],
@@ -5776,8 +5808,12 @@ const ReleaseTools = (() => {
     labelHint:["격자점을 클릭해 네트 이름을 입력하세요. 같은 이름은 연결됩니다.","Choose an anchor. Matching net names connect electrically."],
     junctionHint:["배선 위를 클릭해 접점을 추가하세요. 중간에서 교차하는 배선은 접점으로 연결됩니다.","Click a wire to add a junction. A junction connects crossing wires."],
     needWire:["배선 위의 격자점을 클릭하세요.","Choose a grid point on a wire."],
-    moveHint:["부품의 새 위치를 클릭하세요. 배선은 제자리에 남습니다.","Choose the part’s new position. Wires stay in place."],
-    pickPart:["먼저 부품을 선택하세요.","Select a part first."], example:["5V 전원에서 저항을 거쳐 LED에 연결하는 예제입니다.","A 5 V supply powers the LED through a series resistor."],
+    moveHint:["옮길 위치를 클릭하세요. 부품을 옮긴 뒤 핀 배선을 확인하세요.","Click a new position. Check the pin wiring after moving a part."],
+    moveWireHint:["배선을 옆으로 끌거나 새 위치를 클릭하세요. 연결점은 유지합니다.","Drag the wire sideways or click a new position. Existing connection points are kept."],
+    wireMoveConflict:["이 위치에서는 다른 배선과 닿습니다. 위치를 바꿔 주세요.","This position would touch a different connection. Choose another position."],
+    rotateConnectedWire:["연결된 배선은 옆으로 이동할 수 있습니다. 방향을 바꾸려면 배선을 다시 그리세요.","Connected wires can slide sideways. Redraw the segment to change its direction."],
+    wireBounds:["배선이 편집 범위를 벗어납니다.","The wire would leave the editable area."],
+    pickPart:["먼저 부품 또는 배선 한 구간을 선택하세요.","Select a component or wire segment first."], example:["5V 전원에서 저항을 거쳐 LED에 연결하는 예제입니다.","A 5 V supply powers the LED through a series resistor."],
     missing:["{0} · 풋프린트 미지정","{0} · Footprint missing"], unconnected:["{0} · {1}번 핀 미연결","{0} · Pin {1} is unconnected"],
     conflict:["서로 다른 네트 이름이 연결됨 · {0}","Different net names connected · {0}"],
     counts:["부품 {0} · 네트 {1} · 알림 {2}","{0} parts · {1} nets · {2} notices"],
@@ -5809,7 +5845,7 @@ const ReleaseTools = (() => {
   let selectedNet="", spacePan=false, pinchSpan=0, labelHits=[];
   let continuous=starterProject==="esp32-audio", wireDiagram=null, previousView=null;
   const undo = [], redo = [], pointers = new Map();
-  let view = {w:0,h:0,scale:18,x:0,y:0,dpr:1}, dragAt = null, gesture = false, down = null;
+  let view = {w:0,h:0,scale:18,x:0,y:0,dpr:1}, dragAt = null, gesture = false, down = null, objectDrag = null;
   const dirty = () => baseline !== copy(project);
   const name = () => filename || t("untitled");
   const fileStem = () => (filename ? filename.replace(/\.cdesk$/i,"") : "Circuit Desk").slice(0,122);
@@ -5843,7 +5879,7 @@ const ReleaseTools = (() => {
       tool === "part" ? ["partHint",[symbolName(library.get(kind))]] :
       tool === "wire" ? [start ? "endHint" : "wireHint",[]] :
       tool === "frame" ? [frameStart ? "frameEnd" : "frameStart",[]] :
-      [({select:"selectHint", hand:"panHint", label:"labelHint", junction:"junctionHint", move:"moveHint"})[tool],[]]);
+      [({select:"selectHint", hand:"panHint", label:"labelHint", junction:"junctionHint", move:selection?.list==="Wires"?"moveWireHint":"moveHint"})[tool],[]]);
     $("status").textContent = continuous&&!notice?t("wireViewHint"):t(hint[0],...hint[1]);
     $("coords").textContent = hover ? "X " + hover[0] + "   Y " + hover[1] : "";
   }
@@ -5948,7 +5984,7 @@ const ReleaseTools = (() => {
     }));
   }
   function controls() {
-    sheet.style.cursor=gesture&&pointers.size?"grabbing":spacePan||tool==="hand"?"grab":tool==="select"?"default":"crosshair";
+    sheet.style.cursor=objectDrag?.active?"move":gesture&&pointers.size?"grabbing":spacePan||tool==="hand"?"grab":tool==="select"?"default":"crosshair";
     all("[data-tool]").forEach(e => e.setAttribute("aria-pressed",e.dataset.tool === tool));
     all(".symbol").forEach(e => e.setAttribute("aria-pressed",tool === "part" && e.dataset.kind === kind));
     for (const [action,disabled] of Object.entries({undo:!undo.length, redo:!redo.length, delete:!chosen()}))
@@ -6060,17 +6096,7 @@ const ReleaseTools = (() => {
       change(() => Circuit.route(project,from,at,vertical));
       return;
     }
-    if (tool === "move") {
-      if (selection?.list === "Frames") {
-        const f = {...chosen(),X:at[0],Y:at[1]};
-        if (!BoardDiagrams.validFrame(f,Circuit.validText)) return setNotice("frameInvalid");
-        change(() => Object.assign(chosen(),f));
-        setTool("select"); return;
-      }
-      const part = selection?.list === "Parts" && chosen();
-      if (part) change(() => {[part.X,part.Y] = at;});
-      setTool("select"); return;
-    }
+    if (tool === "move") {commitMove(at);return;}
     if (tool === "frame") {
       if ((project.Frames?.length ?? 0)>=100) return setNotice("frameLimit");
       if (!frameStart) {frameStart=at;status();paint();return;}
@@ -6099,8 +6125,32 @@ const ReleaseTools = (() => {
     change(() => {project[selection.list].splice(selection.index,1);if (!project.Frames?.length) delete project.Frames;
       selection=null; if (tool === "move") tool="select";});
   }
+  function applyWireEdit(coordinate,turnWire=false) {
+    const result=Circuit.editWire(project,selection.index,coordinate,turnWire,report);
+    if(result.error){setNotice(result.error);return false;}
+    if(!result.unchanged)change(()=>{
+      project.Wires=result.wires;
+      selection={list:"Wires",index:result.selected};
+    });
+    return true;
+  }
+  function commitMove(at) {
+    const item=chosen();
+    if(!item)return;
+    if(selection.list==="Wires"){
+      if(!applyWireEdit(at[item.X1===item.X2?0:1]))return;
+    }else if(selection.list==="Frames"){
+      const frame={...item,X:at[0],Y:at[1]};
+      if(!BoardDiagrams.validFrame(frame,Circuit.validText))return setNotice("frameInvalid");
+      if(item.X!==at[0]||item.Y!==at[1])change(()=>Object.assign(item,frame));
+    }else if(selection.list==="Parts"&&(item.X!==at[0]||item.Y!==at[1])){
+      change(()=>{[item.X,item.Y]=at;});
+    }
+    setTool("select");
+  }
   function turnPart() {
     if (tool === "part") {turn=(turn+1)%4; paint(); return;}
+    if(selection?.list==="Wires"){applyWireEdit(null,true);return;}
     if (selection?.list !== "Parts") return setNotice("pickPart");
     change(() => {const p = chosen(); p.Turn = (p.Turn+1)%4;});
   }
@@ -6233,7 +6283,7 @@ const ReleaseTools = (() => {
       if(continuous){underlay.visible=true;actions["wire-view"]();return;}
       underlay.visible=!underlay.visible;heading();paint();
     },
-    move: () => {if (["Parts","Frames"].includes(selection?.list)) setTool("move"); else setNotice("moveObject");},
+    move: () => {if (["Parts","Wires","Frames"].includes(selection?.list)) setTool("move"); else setNotice("moveObject");},
     cable: openCable,
     "cable-cancel": () => $("cable-dialog").close(),
     "frame-edit": () => {if (selection?.list==="Frames") openFrame(chosen(),selection.index);},
@@ -6415,6 +6465,9 @@ const ReleaseTools = (() => {
     paint();
   }
   function point(e) {const b = sheet.getBoundingClientRect(); return [e.clientX-b.left,e.clientY-b.top];}
+  function dragTarget(editing,at) {
+    return editing.origin.map((value,i)=>clamp(value+at[i]-editing.at[i]));
+  }
   function midpoint() {
     const a = Array.from(pointers.values());
     return a.length === 1 ? a[0] : [(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2];
@@ -6429,8 +6482,19 @@ const ReleaseTools = (() => {
     e.preventDefault(); sheet.focus({preventScroll:true}); sheet.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId,point(e));
     if(e.pointerType==="touch"&&pointers.size>2){pointers.delete(e.pointerId);return;}
-    if (pointers.size === 1) {gesture=e.button===1 || e.altKey || spacePan || tool==="hand"; down=point(e);}
-    if (pointers.size > 1) gesture=true;
+    if(pointers.size===1){
+      gesture=e.button===1||e.altKey||spacePan||tool==="hand";down=point(e);
+      objectDrag=null;
+      if(!gesture&&!continuous&&(tool==="select"||tool==="move")){
+        const at=grid(down), target=tool==="move"?selection:hit(at,down);
+        if(["Parts","Wires","Frames"].includes(target?.list)&&(target.list!=="Frames"||tool==="move")){
+          const item=project[target.list][target.index];
+          const origin=target.list==="Wires"?[item.X1,item.Y1]:[item.X,item.Y];
+          objectDrag={target,origin,at,active:false};
+        }
+      }
+    }
+    if(pointers.size>1){gesture=true;objectDrag=null;}
     dragAt=midpoint();
     pinchSpan=span();controls();
   });
@@ -6438,7 +6502,10 @@ const ReleaseTools = (() => {
     const at=point(e);
     if (pointers.has(e.pointerId)) {
       pointers.set(e.pointerId,at);
-      if (down && Math.hypot(at[0]-down[0],at[1]-down[1]) > (e.pointerType==="touch"?8:5)) gesture=true;
+      if(down&&Math.hypot(at[0]-down[0],at[1]-down[1])>(e.pointerType==="touch"?8:5)){
+        if(objectDrag){objectDrag.active=true;sheet.style.cursor="move";}
+        else gesture=true;
+      }
       const next=midpoint();
       if (gesture && dragAt) {
         const spread=span();
@@ -6456,7 +6523,16 @@ const ReleaseTools = (() => {
     const finish = !pointers.size && !gesture && e.type === "pointerup" && e.button === 0;
     dragAt = pointers.size ? midpoint() : null;
     pinchSpan=span();
-    if (finish) {const pixel=point(e);pointAction(grid(pixel),pixel);}
+    if(!pointers.size){
+      const editing=objectDrag;objectDrag=null;
+      if(finish){
+        const pixel=point(e), at=grid(pixel);
+        if(editing?.active){
+          selection=editing.target;selectedNet="";
+          render();commitMove(dragTarget(editing,at));
+        }else pointAction(at,pixel);
+      }
+    }
     controls(); paint();
     if (e.pointerType === "touch" && !pointers.size) {hover=null; status(); paint();}
   }
@@ -6770,7 +6846,17 @@ const ReleaseTools = (() => {
         for (let y=(b%step+step)%step;y<view.h;y+=step) g.fillRect(x,y,1.25,1.25);
     }
     draw(g,screen,step,true);
-    if (continuous || !hover || tool==="select" || tool==="hand" || spacePan || gesture && pointers.size) return;
+    if(continuous||!hover||tool==="hand"||spacePan||gesture&&pointers.size)return;
+    const moving=objectDrag?.active?objectDrag.target:tool==="move"?selection:null;
+    if(tool==="select"&&!moving)return;
+    const item=moving&&project[moving.list][moving.index];
+    const at=objectDrag?.active?dragTarget(objectDrag,hover):hover;
+    if(item&&moving.list==="Wires"){
+      const axis=item.X1===item.X2?0:1, previous=axis===0?item.X1:item.Y1;
+      const line=ends(item).map(end=>end.map((value,i)=>i===axis?value+at[axis]-previous:value));
+      g.save();g.strokeStyle="#1256c0";g.lineWidth=3;g.setLineDash([6,4]);path(g,line.map(screen));g.restore();
+      return;
+    }
     const [x,y]=screen(hover);
     g.strokeStyle="#215ac5"; g.lineWidth=1.5;
     path(g,[[x-5,y],[x+5,y]]); path(g,[[x,y-5],[x,y+5]]);
@@ -6778,8 +6864,8 @@ const ReleaseTools = (() => {
       const elbow=vertical?[start[0],hover[1]]:[hover[0],start[1]];
       g.setLineDash([5,4]); path(g,[start,elbow,hover].map(screen)); g.setLineDash([]);
     }
-    if (step >= 2 && (tool==="part" || (tool==="move" && selection?.list==="Parts"))) drawPart(g,
-      {Kind:tool==="part"?kind:chosen().Kind,Turn:tool==="part"?turn:chosen().Turn,X:hover[0],Y:hover[1]},screen,step,"#215ac5",false);
+    if(step>=2&&(tool==="part"||item&&moving.list==="Parts"))drawPart(g,
+      {Kind:tool==="part"?kind:item.Kind,Turn:tool==="part"?turn:item.Turn,X:at[0],Y:at[1]},screen,step,"#215ac5",false);
   }
   const boardView=PCBView.attach({
     words:t, getProject:()=>project, getReport:()=>report,
