@@ -280,6 +280,11 @@ main.scope-docked { grid-template-columns: clamp(298px,29vw,434px) minmax(0,1fr)
 @media (max-width: 980px) and (min-width: 731px) {
   main.scope-docked { grid-template-columns: 302px minmax(0,1fr) 210px; }
 }
+
+.pcb-camera button[aria-pressed="true"] { color: #122e30; background: #c1ead7; border-color: #c1ead7; }
+
+.pcb-view-actions { display: grid; gap: 4px; }
+#pcb-wiring-only[aria-pressed="true"] { color: #174e43; background: #d5eee2; border-color: #77b79c; }
 </style>
   
   
@@ -296,7 +301,7 @@ main.scope-docked { grid-template-columns: clamp(298px,29vw,434px) minmax(0,1fr)
   
   
 </head>
-<body data-starter-project="led-lab">
+<body>
   <header class="top">
     <div class="brand"><img class="logo" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+DQogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE0IiBmaWxsPSIjMTAyNzM1Ii8+DQogIDxyZWN0IHg9IjEzIiB5PSIxMyIgd2lkdGg9IjM4IiBoZWlnaHQ9IjM4IiByeD0iNyIgZmlsbD0iIzE4M2M0OCIgc3Ryb2tlPSIjN2FlMWJkIiBzdHJva2Utd2lkdGg9IjIuNSIvPg0KICA8cGF0aCBkPSJNNyAyM2g2bS02IDloNm0tNiA5aDZtMzgtMThoNm0tNiA5aDZtLTYgOWg2TTIzIDd2Nm05LTZ2Nm05LTZ2Nk0yMyA1MXY2bTktNnY2bTktNnY2IiBmaWxsPSJub25lIiBzdHJva2U9IiM4M2NiYmIiIHN0cm9rZS13aWR0aD0iMi44IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz4NCiAgPHBhdGggZD0iTTE5IDM2aDZsNS0xMSA1IDE1IDQtOGg2IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYyYTIiIHN0cm9rZS13aWR0aD0iMy4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz4NCjwvc3ZnPg0K" width="39" height="39"><div><strong>Circuit Desk</strong><small data-t="subtitle"></small></div></div>
     <div class="project-name" id="project-name"></div>
@@ -431,7 +436,8 @@ main.scope-docked { grid-template-columns: clamp(298px,29vw,434px) minmax(0,1fr)
           <canvas id="pcb-canvas" data-label="pcbCanvas" tabindex="0"></canvas>
           <div class="pcb-camera">
             <button type="button" id="pcb-orbit" data-t="pcbOrbit"></button>
-            <button type="button" id="pcb-top" data-t="pcbTop"></button>
+            <button type="button" id="pcb-top" data-t="pcbTop" aria-pressed="true"></button>
+            <button type="button" id="pcb-bottom" data-t="pcbBottom" aria-pressed="false"></button>
             <button type="button" id="pcb-left" data-t="pcbLeft"></button>
             <button type="button" id="pcb-right" data-t="pcbRight"></button>
             <button type="button" id="pcb-spin" data-t="pcbSpin" aria-pressed="false"></button>
@@ -446,7 +452,10 @@ main.scope-docked { grid-template-columns: clamp(298px,29vw,434px) minmax(0,1fr)
               <option value="both" data-t="pcbBoth"></option><option value="0" data-t="pcbFront"></option><option value="1" data-t="pcbBack"></option>
             </select></label>
             <label><span data-t="net"></span><select id="pcb-net"></select></label>
-            <button type="button" id="pcb-flow" aria-pressed="false" data-t="pcbFlow"></button>
+            <div class="pcb-view-actions">
+              <button type="button" id="pcb-wiring-only" aria-pressed="false" data-t="pcbWiringOnly"></button>
+              <button type="button" id="pcb-flow" aria-pressed="false" data-t="pcbFlow"></button>
+            </div>
           </section>
           <section>
             <h3 data-t="pcbPlacement"></h3>
@@ -685,6 +694,7 @@ SOFTWARE.
   };
 })();
 </script>
+<script type="application/json" id="bundled-project" data-key="embedded-be88939f41c33729" data-filename="S3-MSX-PC-CircuitDesk-Pinout.cdesk">{"Version":1,"Parts":[{"Id":"a1d5048b-b85e-412b-a65f-c20e37bd0062","Kind":"custom-53334d53585043000000000000000006","Ref":"U1","Value":"ESP32-S3-DevKitC-1 v1.1 / N16R8","Footprint":"","X":0,"Y":20,"Turn":0},{"Id":"b611fadc-bb31-4a41-b801-cb75fb0b5932","Kind":"custom-53334d53585043000000000000000002","Ref":"J1","Value":"VGA DE-15 female","Footprint":"","X":111,"Y":0,"Turn":0},{"Id":"c9b917bc-41c7-46f2-af1d-3e4cc331b7af","Kind":"resistor","Ref":"R1","Value":"800 \u03a9","Footprint":"Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal","X":50,"Y":-30,"Turn":0},{"Id":"5b360943-ccb0-4f94-9f0a-110f30dcbb78","Kind":"resistor","Ref":"R2","Value":"400 \u03a9","Footprint":"Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal","X":50,"Y":-22,"Turn":0},{"Id":"e12d8685-a7ac-4ece-ab73-4538d741aa40","Kind":"resistor","Ref":"R3","Value":"800 \u03a9","Footprint":"Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal","X":50,"Y":-12,"Turn":0},{"Id":"8fb35a5a-5ff0-4fdb-8658-8c21984cdd19","Kind":"resistor","Ref":"R4","Value":"400 \u03a9","Footprint":"Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal","X":50,"Y":-4,"Turn":0},{"Id":"dc82d9b6-3794-4f75-91c3-d6f13919c7f4","Kind":"resistor","Ref":"R5","Value":"800 \u03a9","Footprint":"Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal","X":50,"Y":6,"Turn":0},{"Id":"83ba3aad-97c5-4fac-b792-1c193403c2be","Kind":"resistor","Ref":"R6","Value":"400 \u03a9","Footprint":"Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal","X":50,"Y":14,"Turn":0},{"Id":"5637b393-7fff-4bd8-8bcd-68defdb53e64","Kind":"ground","Ref":"#PWR1","Value":"GND","Footprint":"","X":135,"Y":14,"Turn":0},{"Id":"21211326-01d5-474e-a117-55197adc98e2","Kind":"custom-53334d53585043000000000000000003","Ref":"J2","Value":"USB-A female","Footprint":"","X":-68,"Y":-12,"Turn":0},{"Id":"9b087887-db30-451e-b939-297631888066","Kind":"vcc","Ref":"#PWR2","Value":"+5V","Footprint":"","X":-33,"Y":-28,"Turn":0},{"Id":"3e222abb-d5f9-40f5-9ae8-36b1cb3fd2f8","Kind":"ground","Ref":"#PWR3","Value":"GND","Footprint":"","X":-40,"Y":3,"Turn":0},{"Id":"ac0654da-5de2-4e15-872d-4f58559eadc3","Kind":"custom-53334d53585043000000000000000004","Ref":"J4","Value":"Regulated 5 V input","Footprint":"","X":-68,"Y":57,"Turn":0},{"Id":"df5a9449-66e0-4ecf-9d47-c0df90bffb7b","Kind":"ground","Ref":"#PWR4","Value":"GND","Footprint":"","X":-38,"Y":71,"Turn":0},{"Id":"244840cc-1906-4bf7-aca0-f72da2e994eb","Kind":"custom-53334d53585043000000000000000005","Ref":"J3","Value":"3.5 mm TRS line out","Footprint":"","X":118,"Y":60,"Turn":0},{"Id":"95a0c2f7-6970-4d08-adfc-e3d1c3927af7","Kind":"resistor","Ref":"R7","Value":"400 \u03a9","Footprint":"Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal","X":35,"Y":47,"Turn":0},{"Id":"1926f31b-11b8-4681-8420-535bf80d0fc5","Kind":"resistor","Ref":"R8","Value":"400 \u03a9","Footprint":"Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal","X":67,"Y":47,"Turn":0},{"Id":"c7363ccd-9de1-4290-92b2-17747fea4537","Kind":"capacitor","Ref":"C1","Value":"40 nF","Footprint":"","X":51,"Y":56,"Turn":1},{"Id":"c325f965-f5b2-4346-96e4-bc91a6806b26","Kind":"capacitor","Ref":"C2","Value":"100 nF","Footprint":"","X":81,"Y":56,"Turn":1},{"Id":"7d4c2fb6-075a-43cf-8b6d-6fa8b1cae3af","Kind":"polar","Ref":"C3","Value":"4.7 \u00b5F","Footprint":"","X":93,"Y":47,"Turn":0},{"Id":"eb1f5a6e-5432-4a4b-8a26-4c33e2f51a7a","Kind":"ground","Ref":"#PWR5","Value":"GND","Footprint":"","X":51,"Y":64,"Turn":0},{"Id":"ccea2e06-2518-4526-883b-fda0debb5b4d","Kind":"ground","Ref":"#PWR6","Value":"GND","Footprint":"","X":81,"Y":64,"Turn":0},{"Id":"3d2e23f6-66f8-4aae-8964-3341cfe963cf","Kind":"resistor","Ref":"R9","Value":"400 \u03a9","Footprint":"Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal","X":35,"Y":73,"Turn":0},{"Id":"c0e96983-e73a-4d15-9b62-7f252561872b","Kind":"resistor","Ref":"R10","Value":"400 \u03a9","Footprint":"Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal","X":67,"Y":73,"Turn":0},{"Id":"f8d5a75c-421b-4608-9f08-471dc710e917","Kind":"capacitor","Ref":"C4","Value":"40 nF","Footprint":"","X":51,"Y":82,"Turn":1},{"Id":"e3004928-8261-48f7-9759-83b5ab17d3e7","Kind":"capacitor","Ref":"C5","Value":"100 nF","Footprint":"","X":81,"Y":82,"Turn":1},{"Id":"6301ce59-2df1-4334-9937-3ab30d1f5b50","Kind":"polar","Ref":"C6","Value":"4.7 \u00b5F","Footprint":"","X":93,"Y":73,"Turn":0},{"Id":"86e9d801-b668-40ae-be5d-6c444ecfc822","Kind":"ground","Ref":"#PWR7","Value":"GND","Footprint":"","X":51,"Y":90,"Turn":0},{"Id":"18e02b8b-065e-4f4c-bb04-3ac9398b209e","Kind":"ground","Ref":"#PWR8","Value":"GND","Footprint":"","X":81,"Y":90,"Turn":0},{"Id":"0f950b1d-aa3f-47d5-9519-31e95e966c59","Kind":"ground","Ref":"#PWR9","Value":"GND","Footprint":"","X":137,"Y":72,"Turn":0}],"Wires":[{"X1":20,"Y1":-30,"X2":46,"Y2":-30},{"X1":20,"Y1":-22,"X2":46,"Y2":-22},{"X1":54,"Y1":-30,"X2":73,"Y2":-30},{"X1":73,"Y1":-30,"X2":73,"Y2":-26},{"X1":73,"Y1":-26,"X2":73,"Y2":-22},{"X1":73,"Y1":-22,"X2":54,"Y2":-22},{"X1":73,"Y1":-26,"X2":97,"Y2":-26},{"X1":20,"Y1":-12,"X2":46,"Y2":-12},{"X1":20,"Y1":-4,"X2":46,"Y2":-4},{"X1":54,"Y1":-12,"X2":73,"Y2":-12},{"X1":73,"Y1":-12,"X2":73,"Y2":-8},{"X1":73,"Y1":-8,"X2":73,"Y2":-4},{"X1":73,"Y1":-4,"X2":54,"Y2":-4},{"X1":73,"Y1":-8,"X2":97,"Y2":-8},{"X1":20,"Y1":6,"X2":46,"Y2":6},{"X1":20,"Y1":14,"X2":46,"Y2":14},{"X1":54,"Y1":6,"X2":73,"Y2":6},{"X1":73,"Y1":6,"X2":73,"Y2":10},{"X1":73,"Y1":10,"X2":73,"Y2":14},{"X1":73,"Y1":14,"X2":54,"Y2":14},{"X1":73,"Y1":10,"X2":97,"Y2":10},{"X1":20,"Y1":23,"X2":97,"Y2":23},{"X1":20,"Y1":30,"X2":97,"Y2":30},{"X1":125,"Y1":-21,"X2":135,"Y2":-21},{"X1":125,"Y1":-14,"X2":135,"Y2":-14},{"X1":125,"Y1":-7,"X2":135,"Y2":-7},{"X1":125,"Y1":0,"X2":135,"Y2":0},{"X1":125,"Y1":7,"X2":135,"Y2":7},{"X1":135,"Y1":-21,"X2":135,"Y2":7},{"X1":135,"Y1":7,"X2":135,"Y2":14},{"X1":-53,"Y1":-20,"X2":-20,"Y2":-20},{"X1":-53,"Y1":-12,"X2":-20,"Y2":-12},{"X1":-53,"Y1":-28,"X2":-33,"Y2":-28},{"X1":-53,"Y1":-4,"X2":-40,"Y2":-4},{"X1":-40,"Y1":-4,"X2":-40,"Y2":3},{"X1":-53,"Y1":52,"X2":-20,"Y2":52},{"X1":-53,"Y1":62,"X2":-20,"Y2":62},{"X1":-38,"Y1":62,"X2":-38,"Y2":71},{"X1":20,"Y1":47,"X2":31,"Y2":47},{"X1":39,"Y1":47,"X2":63,"Y2":47},{"X1":71,"Y1":47,"X2":89,"Y2":47},{"X1":97,"Y1":47,"X2":104,"Y2":47},{"X1":51,"Y1":47,"X2":51,"Y2":52},{"X1":51,"Y1":60,"X2":51,"Y2":64},{"X1":81,"Y1":47,"X2":81,"Y2":52},{"X1":81,"Y1":60,"X2":81,"Y2":64},{"X1":20,"Y1":73,"X2":31,"Y2":73},{"X1":39,"Y1":73,"X2":63,"Y2":73},{"X1":71,"Y1":73,"X2":89,"Y2":73},{"X1":97,"Y1":73,"X2":104,"Y2":73},{"X1":51,"Y1":73,"X2":51,"Y2":78},{"X1":51,"Y1":86,"X2":51,"Y2":90},{"X1":81,"Y1":73,"X2":81,"Y2":78},{"X1":81,"Y1":86,"X2":81,"Y2":90},{"X1":132,"Y1":60,"X2":137,"Y2":60},{"X1":137,"Y1":60,"X2":137,"Y2":72}],"Labels":[{"Name":"VGA_R","X":79,"Y":-26},{"Name":"R0","X":26,"Y":-30},{"Name":"R1","X":26,"Y":-22},{"Name":"VGA_G","X":79,"Y":-8},{"Name":"G0","X":26,"Y":-12},{"Name":"G1","X":26,"Y":-4},{"Name":"VGA_B","X":79,"Y":10},{"Name":"B0","X":26,"Y":6},{"Name":"B1","X":26,"Y":14},{"Name":"HSYNC","X":70,"Y":23},{"Name":"VSYNC","X":70,"Y":30},{"Name":"USB_DM","X":-47,"Y":-20},{"Name":"USB_DP","X":-47,"Y":-12},{"Name":"+5V","X":-44,"Y":52},{"Name":"PDM_R","X":23,"Y":47},{"Name":"RC_R1","X":43,"Y":47},{"Name":"RC_R2","X":72,"Y":47},{"Name":"LINE_R","X":98,"Y":47},{"Name":"PDM_L","X":23,"Y":73},{"Name":"RC_L1","X":43,"Y":73},{"Name":"RC_L2","X":72,"Y":73},{"Name":"LINE_L","X":98,"Y":73}],"Junctions":[{"X":73,"Y":-26,"Name":null},{"X":73,"Y":-8,"Name":null},{"X":73,"Y":10,"Name":null},{"X":-38,"Y":62,"Name":null},{"X":51,"Y":47,"Name":null},{"X":81,"Y":47,"Name":null},{"X":51,"Y":73,"Name":null},{"X":81,"Y":73,"Name":null}],"Frames":[{"Name":"USB KEYBOARD HOST","X":-84,"Y":-49,"W":63,"H":62,"Grid":false},{"Name":"5 V POWER","X":-84,"Y":30,"W":63,"H":49,"Grid":false},{"Name":"VGA 640 x 480  /  RGB 2 BIT  /  1% RESISTORS","X":21,"Y":-53,"W":120,"H":92,"Grid":false},{"Name":"STEREO PDM  /  2-STAGE RC","X":21,"Y":40,"W":120,"H":56,"Grid":false}],"Symbols":[{"key":"custom-53334d53585043000000000000000006","ko":"ESP32-S3-DevKitC-1 v1.1 \ubcf4\ub4dc \ud540","en":"ESP32-S3-DevKitC-1 v1.1 header pins","prefix":"U","value":"ESP32-S3-DevKitC-1","footprint":"","pins":[[20,-50,"J3.4","J3-4  GPIO1 / R0","",15,-50],[20,-42,"J3.5","J3-5  GPIO2 / R1","",15,-42],[20,-32,"J1.4","J1-4  GPIO4 / G0","",15,-32],[20,-24,"J1.5","J1-5  GPIO5 / G1","",15,-24],[20,-14,"J1.6","J1-6  GPIO6 / B0","",15,-14],[20,-6,"J1.7","J1-7  GPIO7 / B1","",15,-6],[20,3,"J1.19","J1-19  GPIO13 / HSYNC","",15,3],[20,10,"J1.20","J1-20  GPIO14 / VSYNC","",15,10],[20,27,"J1.16","J1-16  GPIO10 / PDM R","",15,27],[20,53,"J1.17","J1-17  GPIO11 / PDM L","",15,53],[-20,-40,"J3.20","J3-20  GPIO19 / USB D-","",-15,-40],[-20,-32,"J3.19","J3-19  GPIO20 / USB D+","",-15,-32],[-20,32,"J1.21","J1-21  5V IN","",-15,32],[-20,42,"J1.22","J1-22  GND","",-15,42]],"graphics":[["rect",-15,-56,15,58]]},{"key":"custom-53334d53585043000000000000000002","ko":"VGA DE-15 \uc554","en":"VGA DE-15 F","prefix":"J","value":"VGA DE-15 F","footprint":"","pins":[[-14,-26,"1","RED","",-9,-26],[-14,-8,"2","GREEN","",-9,-8],[-14,10,"3","BLUE","",-9,10],[-14,23,"13","HSYNC","",-9,23],[-14,30,"14","VSYNC","",-9,30],[14,-21,"5","GND","",9,-21],[14,-14,"6","R RET","",9,-14],[14,-7,"7","G RET","",9,-7],[14,0,"8","B RET","",9,0],[14,7,"10","SYNC GND","",9,7]],"graphics":[["rect",-9,-33,9,35]]},{"key":"custom-53334d53585043000000000000000003","ko":"USB-A \ud0a4\ubcf4\ub4dc \ud638\uc2a4\ud2b8","en":"USB-A keyboard host","prefix":"J","value":"USB-A keyboard host","footprint":"","pins":[[15,-16,"1","VBUS","",10,-16],[15,-8,"2","D-","",10,-8],[15,0,"3","D+","",10,0],[15,8,"4","GND","",10,8]],"graphics":[["rect",-10,-19,10,22]]},{"key":"custom-53334d53585043000000000000000004","ko":"\uc815\uc804\uc555 5V \uc785\ub825","en":"Regulated 5 V input","prefix":"J","value":"Regulated 5 V input","footprint":"","pins":[[15,-5,"1","+5V","",9,-5],[15,5,"2","GND","",9,5]],"graphics":[["rect",-9,-10,9,13]]},{"key":"custom-53334d53585043000000000000000005","ko":"\uc2a4\ud14c\ub808\uc624 \ub77c\uc778 \ucd9c\ub825","en":"Stereo line out","prefix":"J","value":"Stereo line out","footprint":"","pins":[[-14,-13,"R","R / RING","",-9,-13],[-14,13,"T","L / TIP","",-9,13],[14,0,"S","SLEEVE","",9,0]],"graphics":[["rect",-9,-18,9,21]]}]}</script>
 <script>
 "use strict";
 const CircuitProfiles = (() => {
@@ -1021,8 +1031,22 @@ const PCB = (() => {
     return {Version:1,Placement:placement};
   }
 
+  function devKitCShape(symbol) {
+    if(!/^ESP32-S3-DevKitC-1\b/i.test(symbol.en)||
+      !symbol.pins.every(pin=>/^J[13]\.(?:[1-9]|1[0-9]|2[0-2])$/.test(pin[2])))return null;
+    const pins=[];
+    for(const header of ["J1","J3"])for(let number=1;number<=22;number++){
+      const x=header==="J1"?-11:11;
+      // The preview router works on integer cells. Use the nearest grid point to each real pin.
+      const y=Math.round(-29.8+(number-1)*2.54);
+      pins.push({x,y,number:header+"."+number});
+    }
+    return {w:25.4,d:62.74,h:8.5,overhang:6.3,outline:"devkitc",pins};
+  }
   function shape(part, circuit) {
     const s=circuit.library.get(part.Kind), pin=(x,y,index)=>({x,y,number:s.pins[index][2]});
+    const devkit=devKitCShape(s);
+    if(devkit)return devkit;
     if(s.graphics||s.category==="basic"){
       const pins=s.pins.map((_,i)=>pin((i%2?1:-1)*3.5,2*Math.floor(i/2)-Math.floor((s.pins.length-1)/2),i));
       return {w:5,d:Math.max(3,2*Math.ceil(s.pins.length/2)),h:1.6,outline:"ic",pins};
@@ -1048,7 +1072,7 @@ const PCB = (() => {
   }
 
   function ranges(model,turn) {
-    const hw=Math.ceil(model.w/2), hd=Math.ceil(model.d/2);
+    const hw=Math.ceil(model.w/2), hd=Math.ceil(model.d/2+(model.overhang??0));
     const rx=Math.max(hw,...model.pins.map(p=>Math.abs(p.x)))+1, ry=Math.max(hd,...model.pins.map(p=>Math.abs(p.y)))+1;
     return turn%2 ? [ry,rx] : [rx,ry];
   }
@@ -1065,6 +1089,7 @@ const PCB = (() => {
       const Y=Math.max(ry+3,Math.min(travel-ry-3,previous?.Y??7+ry));
       (previous?placed:pending).push({Id:part.Id,Ref:part.Ref,Kind:part.Kind,Value:part.Value,X,Y,Turn,model,rx,ry});
     }
+    pending.sort((a,b)=>Number(b.model.outline==="devkitc")-Number(a.model.outline==="devkitc"));
     for(const part of pending){
       const {rx,ry}=part;
       find: for(let y=7+ry;y<travel-ry-3;y+=3)for(let x=7+rx;x<target-rx;x+=3){
@@ -1986,14 +2011,16 @@ if (typeof module==="object") module.exports=ScanWeb;
 const PCBView = (() => {
   const accent="#ffe28e", traceColors=["#bd9852","#d4b269","#8cd1a4","#e7bf73","#8fbcbc","#cf9e64"];
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-  const tau=Math.PI*2;
+  const tau=Math.PI*2, laminate=-1.4, topTilt=Math.PI/2-.006;
+  const cameraTilt=n=>clamp(n,-topTilt,topTilt);
 
   function attach({words,getProject,getReport,setBoard,demo,saveImage}) {
     const $=id=>document.getElementById(id);
     const dialog=$("pcb-dialog"), canvas=$("pcb-canvas"), ctx=canvas.getContext("2d");
     const camera={angle:-.36,tilt:.54,zoom:1};
     const neutral={angle:-.36,tilt:.54,zoom:1};
-    let layout=null, selected="", net="", layer="both", play=false, spin=false, move=false, pointer=null, animation=0, notice="";
+    let layout=null, selected="", net="", layer="both", play=false, spin=false, move=false, wiringOnly=false;
+    let pointer=null, animation=0, notice="";
     let width=0,height=0,dpr=1, projection=null, hits=[];
     const label=(key,...values)=>words(key,...values);
     const boardPart=()=>layout?.parts.find(p=>p.Id===selected);
@@ -2007,7 +2034,7 @@ const PCBView = (() => {
       if(!dialog.open)return;
       layout=PCB.build(getProject(),getReport(),Circuit);
       if(!layout.routes.length)play=false;
-      if(reset){Object.assign(camera,neutral);notice="";}
+      if(reset){Object.assign(camera,neutral);notice="";setLayer("both");}
       if(!layout.parts.some(p=>p.Id===selected))selected=layout.parts[0]?.Id??"";
       if(!layout.nets.includes(net))net="";
       describe(true);measure();draw(performance.now());
@@ -2025,7 +2052,8 @@ const PCBView = (() => {
       $("pcb-net").disabled=!layout.nets.length;
       $("pcb-png").disabled=!layout.parts.length;
       const p=boardPart();
-      for(const id of ["part","x","y","move","rotate","apply"])$("pcb-"+id).disabled=!p;
+      for(const id of ["part","x","y","move","rotate","apply"])$("pcb-"+id).disabled=!p||wiringOnly;
+      $("pcb-wiring-only").setAttribute("aria-pressed",wiringOnly);
       $("pcb-x").value=p?.X??"";$("pcb-y").value=p?.Y??"";
       $("pcb-flow").setAttribute("aria-pressed",play);
       $("pcb-spin").setAttribute("aria-pressed",spin);
@@ -2108,33 +2136,40 @@ const PCBView = (() => {
       const grad=ctx.createLinearGradient(0,0,width,height);
       grad.addColorStop(0,"#2b4352");grad.addColorStop(.53,"#172a36");grad.addColorStop(1,"#0b131d");
       ctx.fillStyle=grad;ctx.fillRect(0,0,width,height);
-      const surface=quad(0,0,layout.width,layout.height,0);
-      const shade=surface.map(([x,y])=>project([x,y,-2.6])).map(p=>({x:p.x+7,y:p.y+12}));
+      const bottom=camera.tilt<0, side=bottom?1:0, z=bottom?laminate:0, facing=bottom?-1:1;
+      $("pcb-top").setAttribute("aria-pressed",!bottom);
+      $("pcb-bottom").setAttribute("aria-pressed",bottom);
+      const surface=quad(0,0,layout.width,layout.height,z);
+      const shade=surface.map(([x,y])=>project([x,y,z-facing*2.6])).map(p=>({x:p.x+7,y:p.y+12}));
       ctx.save();ctx.shadowColor="#02090d";ctx.shadowBlur=24;polygon(shade,"#071218");ctx.restore();
       const board=[];
-      faces(board,quad(0,0,layout.width,layout.height,-1.4),surface,["#527468","#173e34","#345f4c","#274b3b"],"#164f3d");
-      // The top laminate covers the rear sides regardless of rotation.
-      meshes(board.slice(0,-1),project);polygon(surface.map(project),"#155a46","#5b997b",1);
-      polygon(quad(.8,.8,layout.width-1.6,layout.height-1.6,.01).map(project),null,"#77bda05c",.85);
+      faces(board,quad(0,0,layout.width,layout.height,laminate),quad(0,0,layout.width,layout.height,0),
+        ["#527468","#173e34","#345f4c","#274b3b"],"#164f3d");
+      meshes(board.slice(0,-1),project);
+      polygon(surface.map(project),bottom?"#244b49":"#155a46","#5b997b",1);
+      polygon(quad(.8,.8,layout.width-1.6,layout.height-1.6,z+facing*.01).map(project),null,"#77bda05c",.85);
       for(const [x,y] of cornerHoles) {
-        polygon(circle(x,y,1.7,.04).map(project),"#d0ab63");
-        polygon(circle(x,y,1.0,.06).map(project),"#10212a","#725833",.8);
+        polygon(circle(x,y,1.7,z+facing*.04).map(project),"#d0ab63");
+        polygon(circle(x,y,1.0,z+facing*.06).map(project),"#10212a","#725833",.8);
       }
       const colorFor=n=>traceColors[layout.nets.indexOf(n)%traceColors.length]||traceColors[0];
-      const pathZ=i=>i===0?.05:.027;
+      const pathZ=i=>z+facing*(i===side?.052:.019);
       for(const route of routes) {
         if(pointer?.part)break;
         const active=!net||net===route.net, color=active?colorFor(route.net):"#517766";
         for(let i=1;i<route.path.length;i++) {
           const a=route.path[i-1],b=route.path[i],same=a[2]===b[2];
           if(!same) {
-            if(layer==="both")polygon(circle(a[0],a[1],.4,.09,10).map(project),active?"#ddb572":"#537665");
+            if(layer==="both"||+layer===side){
+              polygon(circle(a[0],a[1],.46,z+facing*.09,10).map(project),active?"#ddb572":"#77958b");
+              polygon(circle(a[0],a[1],.18,z+facing*.11,8).map(project),"#263938");
+            }
             continue;
           }
           if(layer!=="both"&&+layer!==a[2])continue;
           const pp=[a,b].map(p=>project([p[0],p[1],pathZ(p[2])]));
-          const base=a[2]?"#609885":color;
-          stroke(pp,base,clamp(scale*.22,1.0,2.9),a[2]?[4,3]:[]);
+          const remote=a[2]!==side, base=remote?(active?"#92abac":"#577069"):color;
+          stroke(pp,base,clamp(scale*.22,1.0,2.9),remote?[4,3]:[]);
           if(play&&active) {
             const [u,v]=pp, len=Math.hypot(v.x-u.x,v.y-u.y);
             const period=24, offset=(now/32+i*5)%period;
@@ -2149,28 +2184,75 @@ const PCBView = (() => {
         }
       }
       if(!pointer?.part)for(const {net:n,start,end} of missing) if(!net||net===n)
-        stroke([[start.x,start.y,.11],[end.x,end.y,.11]].map(project),"#ffaf73",1.2,[5,5]);
+        stroke([[start.x,start.y,z+facing*.11],[end.x,end.y,z+facing*.11]].map(project),"#ffaf73",1.2,[5,5]);
       for(const pad of pads) {
         const dragging=pointer?.part?.Id===pad.part,dx=dragging?pointer.x-pointer.part.X:0,dy=dragging?pointer.y-pointer.part.Y:0;
-        polygon(circle(pad.x+dx,pad.y+dy,.53,.11,12).map(project),"#d9b66c");
-        polygon(circle(pad.x+dx,pad.y+dy,.18,.14,8).map(project),"#3d4939");
+        polygon(circle(pad.x+dx,pad.y+dy,.53,z+facing*.11,12).map(project),pad.owner>0?"#d9b66c":"#a98e60");
+        polygon(circle(pad.x+dx,pad.y+dy,.18,z+facing*.14,8).map(project),"#263938");
       }
-      const components=[];
+      const components=[], devkits=[], headerMarks=[];
       hits=[];
+      if(bottom||wiringOnly)return;
       for(const p of parts) {
         const dragging=pointer?.part?.Id===p.Id;
         const X=dragging?pointer.x:p.X,Y=dragging?pointer.y:p.Y;
         const m=p.model, toWorld=([x,y,z])=>{const [a,b]=Circuit.rotate([x,y],p.Turn);return [X+a,Y+b,z];};
+        let targetFaces=components;
         const box=(x,y,w,d,z,h,fill,sides)=>{
           const at=level=>quad(x,y,w,d,level).map(toWorld);
-          faces(components,at(z),at(h),sides,fill);
+          faces(targetFaces,at(z),at(h),sides,fill);
         };
         const cyl=(r,z,h,fill,sides)=>{
           const at=level=>circle(0,0,r,level,20).map(toWorld);
           faces(components,at(z),at(h),sides,fill);
         };
         if(p.Id===selected)polygon(quad(-m.w/2-.65,-m.d/2-.65,m.w+1.3,m.d+1.3,.16).map(toWorld).map(project),null,"#b3ffcb",1.3);
-        if(m.outline==="led"||m.outline==="can") {
+        if(m.outline==="devkitc"){
+          const t=-m.d/2, end=m.d/2;
+          const material={
+            pcb:["#30423f","#1a3430","#203e36","#132e29"],
+            metal:["#637276","#829093","#78878a","#424f55"],
+            dark:["#17272d","#243740","#1c2c34","#13242b"],
+            pin:["#a57c3c","#b99856"]
+          };
+          const bare=[], mounted=[], surfaceDetails=[];
+          devkits.push([bare,mounted,surfaceDetails]);
+          // Draw the long daughterboard before its raised hardware to avoid depth-sorting it over the module.
+          targetFaces=bare;
+          box(-m.w/2,t,m.w,m.d,3.1,4.7,"#273c39",material.pcb);
+          targetFaces=mounted;
+          box(-9,t-m.overhang,18,25.5,4.7,5.7,"#2d4540",material.pcb);
+          for(const x of [-11,11]){
+            box(x-1.08,m.pins[0].y-1.24,2.16,m.pins[21].y-m.pins[0].y+2.48,4.7,7,"#233039",material.dark);
+          }
+          targetFaces=surfaceDetails;
+          box(-8.5,t+.55,17,17.8,5.7,7.3,"#b9c3c4",material.metal);
+          const antenna=t-4.9;
+          box(-7.8,antenna-.7,15.6,4.65,5.70,5.72,"#24443d",material.pcb);
+          for(let row=0;row<3;row++){
+            const edge=antenna+row*1.25;
+            box(-6.4,edge,12.8,.29,5.72,5.76,"#bf9850",material.pin);
+            if(row<2)box(row%2?-6.4:6.1,edge,.29,1.5,5.72,5.76,"#bf9850",material.pin);
+          }
+          for(const q of m.pins){
+            const first=q.number.endsWith(".1");
+            box(q.x-.32,q.y-.32,.64,.64,0,7.75,first?"#fff0ad":"#d6b16b",material.pin);
+          }
+          for(const x of [-6.5,6.5]){
+            box(x-4, end-7.55,8,8.1,4.7,8.5,"#c5ced0",material.metal);
+            box(x-3.15,end+.48,6.3,.13,5.12,7.56,"#23363c",material.dark);
+            box(x-2.6,end+.63,5.2,.10,5.88,6.2,"#8a9497",material.metal);
+            box(x-2.25,end-13,4.5,3.2,4.7,5.75,"#778287",material.metal);
+            box(x-1,end-12.45,2,2.1,5.75,6.15,"#202e34",material.dark);
+          }
+          for(const [x,y,w,h] of [[-3.3,3,6.6,5.6],[3.4,11,4,3],[-7.3,11.7,3.4,2.6]])
+            box(x,y,w,h,4.7,5.7,"#34424a",material.dark);
+          box(.7,16,1.65,1.6,4.7,5.55,"#e6eee0",material.dark);
+          for(const q of [m.pins[0],m.pins[22]]){
+            const dx=q.x<0?2:-2;
+            headerMarks.push({point:project(toWorld([q.x+dx,q.y+.25,6.0])),text:q.number});
+          }
+        } else if(m.outline==="led"||m.outline==="can") {
           const led=m.outline==="led";
           cyl(m.w/2+.16,.13,.36,led?"#a1423d":"#787c7b",["#3d4545","#6c7372"]);
           cyl(m.w/2,.36,m.h,led?"#f26758":"#b8c6cc",led?["#982e36","#8a2830","#ac3a3b","#dd5549"]:["#607478","#405054","#546366","#8d9ba0"]);
@@ -2203,11 +2285,14 @@ const PCBView = (() => {
         hits.push({p,projected:b,depth:b.reduce((a,o)=>a+o.depth,0)/b.length,anchor:project([X,Y,m.h+.72])});
       }
       meshes(components,project);
+      for(const group of devkits)for(const tier of group)meshes(tier,project);
       ctx.textAlign="center";ctx.textBaseline="bottom";
       for(const entry of hits){
         if(scale<2.2&&entry.p.Id!==selected)continue;
         silkscreen(entry.p.Ref,entry.anchor,`600 ${clamp(scale*1.05,8,13)}px Segoe UI, sans-serif`,entry.p.Id===selected?"#d2ffdf":"#e5efe3");
       }
+      if(scale>=2.2)for(const mark of headerMarks)
+        silkscreen(mark.text,mark.point,"600 9px Segoe UI, sans-serif","#ffe5a2");
       if(!parts.length)silkscreen(label("pcbEmpty"),{x:width/2,y:height*.40},"600 15px Segoe UI, sans-serif","#d7f1e9");
     }
 
@@ -2262,7 +2347,7 @@ const PCBView = (() => {
           pointer.y=clamp(Math.round(pointer.part.Y+b-pointer.ground[1]),0,420);
         }
       } else if(pointer.moved) {
-        camera.angle+=.009*(x-ox);camera.tilt=clamp(camera.tilt+.008*(y-oy),.22,1.565);
+        camera.angle+=.009*(x-ox);setTilt(camera.tilt+.008*(y-oy));
       }
       pointer.last=[x,y];redraw();
     });
@@ -2283,7 +2368,7 @@ const PCBView = (() => {
         const dx=key==="ArrowLeft"?-1:key==="ArrowRight"?1:0,dy=key==="ArrowUp"?-1:key==="ArrowDown"?1:0;
         const p=boardPart();
         if(move&&p)commit(p,clamp(p.X+dx,0,420),clamp(p.Y+dy,0,420),p.Turn);
-        else {camera.angle+=dx*.15;camera.tilt=clamp(camera.tilt+dy*.1,.22,1.565);redraw();}
+        else {camera.angle+=dx*.15;setTilt(camera.tilt+dy*.1);redraw();}
       }
       if(["+","=","-"].includes(key)){e.preventDefault();zoom(key==="-"?1/1.16:1.16);}
     });
@@ -2291,8 +2376,22 @@ const PCBView = (() => {
     $("pcb-close").addEventListener("click",()=>dialog.close());
     dialog.addEventListener("close",()=>{play=false;spin=false;move=false;pointer=null;if(animation)cancelAnimationFrame(animation);animation=0;});
     $("pcb-demo").addEventListener("click",demo);
-    $("pcb-orbit").addEventListener("click",()=>{Object.assign(camera,neutral);redraw();});
-    $("pcb-top").addEventListener("click",()=>{camera.angle=0;camera.tilt=1.565;redraw();});
+    function setLayer(value){layer=value;$("pcb-layer").value=value;}
+    function setTilt(value){
+      const wasBottom=camera.tilt<0;
+      camera.tilt=cameraTilt(value);
+      const bottom=camera.tilt<0;
+      if(bottom!==wasBottom&&layer!=="both")setLayer(bottom?"1":"0");
+    }
+    function showFace(bottom){
+      camera.angle=0;camera.tilt=bottom?-topTilt:topTilt;
+      setLayer(bottom?"1":"0");
+      if(bottom)move=false;
+      describe(false);redraw();
+    }
+    $("pcb-orbit").addEventListener("click",()=>{Object.assign(camera,neutral);setLayer("both");redraw();});
+    $("pcb-top").addEventListener("click",()=>showFace(false));
+    $("pcb-bottom").addEventListener("click",()=>showFace(true));
     const turnBoard=amount=>{camera.angle=(camera.angle+amount)%tau;redraw();};
     $("pcb-left").addEventListener("click",()=>turnBoard(-Math.PI/2));
     $("pcb-right").addEventListener("click",()=>turnBoard(Math.PI/2));
@@ -2303,6 +2402,11 @@ const PCBView = (() => {
     $("pcb-layer").addEventListener("change",e=>{layer=e.target.value;redraw();});
     $("pcb-part").addEventListener("change",e=>select(e.target.value));
     $("pcb-flow").addEventListener("click",()=>{play=!play;describe(false);redraw();});
+    $("pcb-wiring-only").addEventListener("click",()=>{
+      wiringOnly=!wiringOnly;
+      if(wiringOnly){move=false;pointer=null;}
+      describe(false);redraw();
+    });
     $("pcb-move").addEventListener("click",()=>{move=!move;describe(false);canvas.focus({preventScroll:true});});
     $("pcb-rotate").addEventListener("click",()=>{const p=boardPart();if(p)commit(p,p.X,p.Y,(p.Turn+1)%4);});
     $("pcb-apply").addEventListener("click",()=>commit(boardPart(),$("pcb-x").valueAsNumber,$("pcb-y").valueAsNumber,boardPart()?.Turn));
@@ -5723,7 +5827,9 @@ const ReleaseTools = (() => {
   const sheet = $("sheet"), g = sheet.getContext("2d");
   const copy = p => JSON.stringify(p);
   const starterProject = document.body.dataset.starterProject;
-  const projectKey = starterProject ? "circuit-desk.project.v1.layout-v2."+starterProject : "circuit-desk.project.v1";
+  const bundledProject=$("bundled-project");
+  const projectVariant=bundledProject?.dataset.key??starterProject;
+  const projectKey=projectVariant?"circuit-desk.project.v1.layout-v2."+projectVariant:"circuit-desk.project.v1";
   const languageKey = "circuit-desk.language";
   const storage = {
     get(key) {try {return localStorage.getItem(key);} catch {return null;}},
@@ -5751,10 +5857,11 @@ const ReleaseTools = (() => {
     pcbOpen:["3D PCB","3D PCB"], pcbDemo:["3D 예제","3D example"], pcbPng:["PNG 저장","Save PNG"], pcbClose:["회로도로 돌아가기","Back to schematic"],
     pcbCanvas:["3D 기판 캔버스","3D board canvas"], pcbCount:["부품 {0}개 · 연결 {1}개 · 미배선 {2}개","{0} parts · {1} routed · {2} unrouted"],
     pcbLeft:["↶ 기판 90°","↶ Board 90°"], pcbRight:["↷ 기판 90°","↷ Board 90°"], pcbSpin:["자동 회전","Auto-rotate"],
-    pcbOrbit:["기본 각도","Reset view"], pcbTop:["위에서 보기","Top view"], pcbRoutes:["배선 보기","Trace view"],
+    pcbOrbit:["기본 각도","Reset view"], pcbTop:["윗면 보기","Top view"], pcbBottom:["뒷면 보기","Bottom view"], pcbRoutes:["배선 보기","Trace view"],
     pcbLayers:["배선 레이어","Trace layers"], pcbBoth:["앞·뒷면","Both layers"], pcbFront:["앞면","Front"], pcbBack:["뒷면","Back"],
+    pcbWiringOnly:["배선만 보기","Wiring only"],
     pcbAllNets:["모든 네트","All nets"], pcbFlow:["경로 애니메이션","Animate paths"], pcbPlacement:["부품 배치","Placement"],
-    pcbMove:["끌어서 이동","Drag to move"], pcbHint:["끌어서 회전하고 휠로 확대합니다. 부품 이동을 켜고 부품을 끌어 배치하세요.","Drag to orbit and scroll to zoom. Enable Drag to move to place parts."],
+    pcbMove:["끌어서 이동","Drag to move"], pcbHint:["끌어서 회전하고 휠로 확대합니다. 뒷면 보기에서 하부 패드와 배선을 확인합니다.","Drag to orbit or scroll to zoom. Use Bottom view to inspect underside pads and traces."],
     pcbPreview:["패키지와 배선은 개략 미리보기입니다. 경로 움직임은 연결 표시이며 전기 시뮬레이션은 지원하지 않습니다.","Packages and traces are approximate. The animation shows connections without simulating the circuit."],
     pcbEmpty:["회로도에 부품을 넣거나 3D 예제를 여세요.","Add parts to the schematic or open the 3D example."],
     pcbBadPosition:["X와 Y는 0~420 사이의 정수로 입력하세요.","Use whole numbers from 0 to 420 for X and Y."],
@@ -5829,8 +5936,10 @@ const ReleaseTools = (() => {
   };
   let lang = storage.get(languageKey) === "en" ? "en" : "ko";
   const t = (key,...args) => words[key][lang === "en" ? 1 : 0].replace(/\{(\d+)\}/g, (_,i) => args[i] ?? "");
-  let project = starterProject ? CircuitProfiles.starter(starterProject,Circuit) : empty();
-  let filename = starterProject==="esp32-audio" ? "ESP32-S-VoiceMemo.cdesk" : starterProject==="led-lab" ? "LED-Lab.cdesk" : "", baseline = copy(project);
+  let project=bundledProject?parse(bundledProject.textContent):starterProject?CircuitProfiles.starter(starterProject,Circuit):empty();
+  let filename=bundledProject?.dataset.filename??
+    (starterProject==="esp32-audio"?"ESP32-S-VoiceMemo.cdesk":starterProject==="led-lab"?"LED-Lab.cdesk":"");
+  let baseline=copy(project);
   try {
     const draft = JSON.parse(storage.get(projectKey) ?? "null");
     if (draft) {
